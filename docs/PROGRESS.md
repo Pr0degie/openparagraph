@@ -9,13 +9,86 @@
 ---
 
 ## Current stage
-**Neuausrichtung auf die Sporen-Vision** (ADR 011 + 012) — Verweis-Erkennung neu,
-Frontend ist die 3D-Sporenwolke, Layout wird in 3D entspannt. Code steht und ist
-getestet; **`/data` ist noch der alte Stand** — das Zielbild gibt es erst nach
-einem vollen Pipeline-Lauf. Stufe 5 (Zeitachse) ist als „Wachsen"-Regler
+**Sporen-Vision steht mit echten Daten** (ADR 011 + 012). Die Pipeline lief unter
+Windows komplett durch, `/data` ist der neue Stand (lokal, noch nicht committet):
+24.423 Verweise, jedes Gesetz mit `in_degree`, `z` und Platz auf der flachen
+Karte (`fx`/`fy`). Das Frontend hat Regler für das Aussehen, drei Ansichten
+(2D / 2,5D / 3D) und die Darstellung Licht oder Kugel. Stufe 12 läuft in 1:43
+statt 14:19 min. Offen: Tobis Blick auf Desktop und Handy, dann PR #1. Stufe 5 (Zeitachse) ist als „Wachsen"-Regler
 angefangen, Versionen/Diffs sind offen.
 
 ## Last session
+2026-12-09 (abends, Windows). **Erster voller Lauf mit dem neuen Stand, Ergebnis
+geprüft, Frontend um Regler und Ansichten erweitert.**
+
+**Pipeline-Lauf (Stufen 02–15, 21 min; danach noch dreimal ab 12 bzw. 07):**
+- `kurzue` heißt im GII-XML wirklich so (geprüft an `aufenthg_2004.xml`); 2.546
+  von 6.153 Gesetzen haben einen Kurztitel, 2.903 ein `amtabk`.
+- Keine „unreadable"-Zeile in Stufe 07. `nodes.json`: 6.153 Knoten, alle mit
+  `in_degree`, `z`, `fx` und `fy`.
+- Kanten: 24.677 im ersten Lauf, **24.423** nach dem Matcher-Fix (siehe unten).
+  Eingehend: GG 547, BBiG 526, ÜblG 3 502 (Berlin-Klausel), BGB 471, ZPO 415,
+  AufenthG 146. 5.289 Gesetze haben mindestens eine Kante.
+- Stichprobe: 30 zufällige Kanten mit Fundstelle von Hand geprüft, 30 Ziele
+  richtig. Ein Grenzfall: EnSiG zitiert die Rohrfernleitungsverordnung von 2002,
+  der Knoten ist die gleichnamige Nachfolgerin `RohrFLtgV 2026`.
+- **Systematischer Fehltreffer, außerhalb der Stichprobe gefunden:** 254 Gesetze
+  „zitierten" die `BMVg-ArbSchGAnwV`, weil `name_variants` vom Kurztitel
+  „Bundesministerium der Verteidigung - …" nur den Teil vor dem Bindestrich
+  nahm. Behoben (`50305cc`), 3 Tests. Gefunden über die Liste der meistzitierten
+  Gesetze samt ihrer Fundstellen-Texte — das lohnt sich nach jedem Matcher-Umbau.
+
+**Was dabei auffiel und behoben ist:**
+- `uv sync` entfernte pytest (stand als Extra), `uv run pytest` nahm dann ein
+  globales pytest ohne networkx. Dev-Tools sind jetzt eine dependency-group
+  (`86c79a8`). pytest: 223 grün.
+- **Stufe 12 von 14:19 auf 1:43 min** (Tobi: „die Pipeline muss schneller
+  werden"), in drei Schritten:
+  - Abstoßung über Matrixprodukte statt Paar für Paar (`7d19dce`): 1,4 → 0,35 s
+    je Tick. Gegen den alten Code wich das volle Layout um höchstens 0,015
+    Einheiten ab (Wolkenradius ~250).
+  - Blöcke von 64 statt 512 Zeilen auf bis zu 8 Threads: 0,055 s je Tick. Die
+    Blockgröße ist der Hebel — 512 Zeilen passen nicht in den CPU-Cache, mehr
+    Threads machen es dann langsamer (gemessen; siehe `_BLOCK` und
+    `_MAX_WORKERS` in `layout_builder.py`).
+  - FA2 500 statt 2.000 Iterationen (7 min → 63 s). Gemessen: zitierte Gesetze
+    liegen danach gleich nah beieinander (10–11 % der 10 nächsten Nachbarn sind
+    verbunden, bei 250/500/1.000/2.000), und ein zweiter Startwert bei 2.000
+    weicht stärker ab (35 % gemeinsame Nachbarn) als 500 von 2.000 (43 %).
+    **Die Karte ist dadurch eine andere als vorher**, nicht schlechter.
+- **Flache Karte** (`relax_flat`, `layout.relax_flat`): die FA2-Karte in der
+  Ebene entspannt, mit Kollisionskraft in Zeichengröße; 17 s. Auf dem vollen
+  Graphen liegen 4 % der Gesetze näher als 0,8 Durchmesser an einem Nachbarn,
+  keines näher als 0,5.
+- `web/node_modules` stammte noch aus WSL; unter Windows neu installiert
+  (`CI=true pnpm install`, weil pnpm ohne Terminal nicht löschen darf).
+
+**Was auffiel und offen ist (Snakemake):**
+- Snakemake merkt Code-Änderungen nur am Bytecode des `run:`-Blocks selbst.
+  Änderungen in `src/*.py` und in verschachtelten Funktionen einer Regel lösen
+  **keinen** Neulauf aus — `snakemake bundle` sagte nach dem `kurzue`-Commit
+  „Nothing to be done". Abhilfe bisher von Hand: `--forcerun <regel>`.
+- Stufe 02 ist nicht wirklich „resumable": vor jedem Neulauf löscht Snakemake
+  das `directory()`-Output `build/laws_xml`, alle 6.153 XMLs werden neu geladen
+  (2:46 min). Sauberer wäre, Download und `slug_table.json` in zwei Regeln zu
+  trennen.
+
+**Frontend (`746735f` und folgender Commit):**
+- `web/src/tuning.ts`: 21 Regler (Lichter, Verbindungen, Raum, Bewegung, Namen,
+  Auswahl), Werte in `localStorage`, „Werte kopieren" für neue Standardwerte.
+- Verweise sind Vierecke in einem `THREE.Mesh` statt `LineSegments`, damit die
+  Dicke einstellbar ist. „Anziehung" ist ein Ansichts-Effekt (Spore rückt zum
+  Mittelpunkt ihrer Nachbarn), keine Simulation.
+- Ansichten 2D / 2,5D / 3D als Kamera-Voreinstellung + Uniforms: `uFlat`
+  blendet auf die flache Karte der Pipeline, `uDepth` drückt die Tiefe. (Der
+  erste Versuch, die 3D-Wolke plattzudrücken, verdeckte zu viel.)
+- Dropdown „Licht / Kugel": Kugeln sind deckend und schattiert.
+- Rechtsklick hebt die Auswahl auf.
+- Geprüft: `pnpm build` sauber, headless in Chrome (Desktop + Handy-Viewport)
+  ohne Shader-/JS-Fehler. **Nicht geprüft:** echtes Handy, Bildrate mit dicken
+  Linien auf schwachen Geräten.
+
+## Last session (Sporenwolke gebaut)
 2026-12-09. **Vision geklärt, Verweise repariert, Sporenwolke gebaut.**
 
 Ausgangspunkt: Review des Repos gegen Tobis ursprüngliche Idee (Sporen, die
@@ -147,17 +220,30 @@ Key decisions:
   Orphans with no resolvable neighbours get neutral slate (#ORPHAN_HSL).
 
 ## Next concrete step
-1. Pipeline einmal voll laufen lassen (`cd pipeline && uv sync && snakemake
-   --cores 4 bundle`, oder den `data-refresh`-Workflow manuell starten). Danach
-   prüfen: Kantenzahl in der Größenordnung 20–25k, BGB/GG mit mehreren hundert
-   eingehenden Verweisen, `in_degree` in `nodes.json`.
-2. `pnpm dev` in `web/`, Wolke mit den neuen Daten auf Desktop **und** Handy
-   ansehen. Steht „Bewegung: Auto (an)"? Fühlt sich das Treiben richtig an?
-3. Cluster-Schlüssel in `color_builder.py` korrigieren (siehe ADR 012).
-4. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren) oder
+1. Tobi schaut die Wolke an (`pnpm dev`, Desktop und Handy): Regler durchspielen,
+   Lieblingswerte über „Werte kopieren" zurückgeben → als Standard in
+   `web/src/tuning.ts` eintragen. Läuft das Handy mit den Vierecks-Linien flüssig?
+   Ist die 2D-Karte so recht (Abstand: `layout.relax_flat.spacing`)?
+2. Entscheiden, ob `/data` einmalig von Hand in den PR kommt (Empfehlung: ja —
+   das neue Frontend braucht `in_degree`/`z`, die alten Daten haben sie nicht)
+   oder ob nach dem Merge sofort der `data-refresh`-Workflow läuft.
+3. Snakemake-Punkte oben: `src/*.py` als Inputs der Regeln deklarieren und
+   Stufe 02 teilen.
+4. Cluster-Schlüssel in `color_builder.py` korrigieren (siehe ADR 012).
+5. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren) oder
    Gesetzestext in der Karte.
 
 ## Open questions / parked thoughts
+- Nach Stufe 12 sind die langsamsten Stufen: 02 Download (2:46, nur wenn sie
+  neu läuft), 09 Embeddings (~2 min, nur wenn sich Stufe 06 ändert), 05 FNA-PDF
+  (1:20), 07 Verweise (0:45, ein Kern).
+- In der Kugel-Darstellung liegen in 2D alle Kugeln auf derselben Tiefe; wo
+  sich zwei doch berühren, gewinnt die Zeichenreihenfolge.
+- Verweise auf eine alte Fassung landen bei der gleichnamigen Nachfolgerin
+  (EnSiG → RohrFLtgV 2026). Für den Graphen plausibel, für Diffs später nicht.
+- `ruff check src tests` meldet 16 Altlasten (vor allem ungenutzte Importe in Tests).
+- `pnpm.onlyBuiltDependencies` in `web/package.json` wird von pnpm 11 nicht
+  mehr gelesen (Warnung bei jedem Aufruf); `pnpm-workspace.yaml` regelt es.
 - Sollen wirklich alle ~6.100 Gesetze rein? Rund 230 Münz-Bekanntmachungen bilden
   die zweitgrößte Traube (alle zitieren das MünzG). Tobi hat „alle" gesagt —
   nach dem ersten echten Lauf noch einmal anschauen.
