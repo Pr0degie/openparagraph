@@ -13,14 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "diff-match-patch": "^1.0.5",
-    "flexsearch": "^0.7.43",
     "three": "0.184.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
   },
   "devDependencies": {
     "@types/node": "^25.9.1",
