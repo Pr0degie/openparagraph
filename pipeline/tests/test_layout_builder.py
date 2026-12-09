@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from src.layout_builder import build_nx_graph, pca_z
+from src.layout_builder import build_nx_graph, pca_z, relax_3d
 
 # We test build_nx_graph (pure Python, no FA2) extensively.
 # run_layout is tested with a smoke test using a tiny graph + few iterations.
@@ -169,3 +169,75 @@ def test_pca_z_constant_input_does_not_blow_up():
     emb = np.ones((5, 4), dtype=np.float32)
     z = pca_z(emb)
     assert np.all(np.isfinite(z))
+
+
+# ---------------------------------------------------------------------------
+# relax_3d — 3D relaxation of the FA2 map (ADR 012)
+# ---------------------------------------------------------------------------
+
+def _dist(layout, a, b):
+    return sum((layout[a][k] - layout[b][k]) ** 2 for k in "xyz") ** 0.5
+
+
+def _toy_layout():
+    rng = np.random.default_rng(7)
+    pts = rng.uniform(-50.0, 50.0, size=(12, 3))
+    return {f"n{i:02d}": {"x": float(p[0]), "y": float(p[1]), "z": float(p[2])}
+            for i, p in enumerate(pts)}
+
+
+TOY_EDGES = [
+    {"source": "n00", "target": "n01", "type": "explicit", "weight": 1.0},
+    {"source": "n02", "target": "n03", "type": "soft", "weight": 0.1},
+    {"source": "n00", "target": "eu/unknown", "type": "explicit", "weight": 1.0},
+]
+
+
+def test_relax_3d_returns_xyz_for_every_node():
+    out = relax_3d(_toy_layout(), TOY_EDGES, ticks=20)
+    assert set(out) == set(_toy_layout())
+    assert all(set(p) == {"x", "y", "z"} for p in out.values())
+    assert all(np.isfinite(list(p.values())).all() for p in out.values())
+
+
+def test_relax_3d_is_deterministic():
+    assert relax_3d(_toy_layout(), TOY_EDGES, ticks=30) == relax_3d(_toy_layout(), TOY_EDGES, ticks=30)
+
+
+def test_relax_3d_reference_pulls_laws_together():
+    start = _toy_layout()
+    start["n00"] = {"x": -80.0, "y": 0.0, "z": 0.0}
+    start["n01"] = {"x": 80.0, "y": 0.0, "z": 0.0}
+    with_edge = relax_3d(start, TOY_EDGES, ticks=120)
+    without = relax_3d(start, [], ticks=120)
+    assert _dist(with_edge, "n00", "n01") < _dist(without, "n00", "n01")
+
+
+def test_relax_3d_accepts_flat_input_without_z():
+    flat = {k: {"x": v["x"], "y": v["y"]} for k, v in _toy_layout().items()}
+    out = relax_3d(flat, TOY_EDGES, ticks=20)
+    assert len({round(p["z"], 6) for p in out.values()}) > 1   # no longer a flat disc
+
+
+def test_relax_3d_separates_coincident_nodes():
+    same = {f"n{i}": {"x": 0.0, "y": 0.0, "z": 0.0} for i in range(5)}
+    out = relax_3d(same, [], ticks=60)
+    assert _dist(out, "n0", "n1") > 0.1
+
+
+def test_relax_3d_stays_bounded_with_a_big_hub():
+    # one law cited by 400 others: the per-tick pull on the hub must not blow up
+    layout = {"hub": {"x": 0.0, "y": 0.0, "z": 0.0}}
+    rng = np.random.default_rng(3)
+    edges = []
+    for i in range(400):
+        p = rng.uniform(-100.0, 100.0, size=3)
+        layout[f"leaf{i:03d}"] = {"x": float(p[0]), "y": float(p[1]), "z": float(p[2])}
+        edges.append({"source": f"leaf{i:03d}", "target": "hub", "type": "explicit"})
+        edges.append({"source": f"leaf{i:03d}", "target": f"leaf{(i + 1) % 400:03d}", "type": "soft"})
+    out = relax_3d(layout, edges, ticks=80)
+    assert max(abs(v) for p in out.values() for v in p.values()) < 1000.0
+
+
+def test_relax_3d_empty():
+    assert relax_3d({}, []) == {}

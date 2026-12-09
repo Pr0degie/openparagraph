@@ -9,9 +9,9 @@ def node_id(jurabk: str | None, slug: str, jurisdiction: str) -> str:
     return f"{jurisdiction}/{label}"
 
 
-def compute_size(degree: int) -> float:
-    """Map degree to visual node size: 2 + sqrt(degree) * 1.25."""
-    return round(2.0 + math.sqrt(max(0, degree)) * 1.25, 1)
+def compute_size(in_degree: int) -> float:
+    """Map the number of citing laws to visual node size: 2 + sqrt(n) * 1.25."""
+    return round(2.0 + math.sqrt(max(0, in_degree)) * 1.25, 1)
 
 
 def build_graph(
@@ -22,8 +22,13 @@ def build_graph(
     """
     Returns (nodes, edges).
 
-    nodes: one per slug in laws_classified with degree and size computed.
+    nodes: one per slug in laws_classified with in_degree, degree and size.
     edges: pass-through of edges_structural (already deduplicated by Stage 08).
+
+    Only explicit references count towards the degrees (ADR 012). Soft edges are
+    a layout aid for laws without references; counting them would make such a
+    law look as "cited" as one that five others really point to. A law grows
+    with the number of laws citing it — being referenced is what makes a hub.
     """
     slug_to_nid: dict[str, str] = {
         slug: node_id(meta.get("jurabk"), slug, jurisdiction)
@@ -34,6 +39,8 @@ def build_graph(
     in_deg: dict[str, int] = defaultdict(int)
     out_deg: dict[str, int] = defaultdict(int)
     for edge in edges_structural:
+        if edge.get("type", "explicit") != "explicit":
+            continue
         src, tgt = edge["source"], edge["target"]
         if src in known_nids:
             out_deg[src] += 1
@@ -60,8 +67,9 @@ def build_graph(
             "x": None,
             "y": None,
             "color": None,
-            "size": compute_size(degree),
+            "size": compute_size(in_deg[nid]),
             "degree": degree,
+            "in_degree": in_deg[nid],
         })
 
     return nodes, edges_structural

@@ -1,4 +1,4 @@
-# Stage 12 — ForceAtlas2 layout on the union graph.
+# Stage 12 — ForceAtlas2 layout on the union graph, then 3D relaxation.
 # Input:  build/graph_nodes.json       (Stage 11)
 #         data/_global/edges.json      (Stage 11, hard + soft union)
 #         build/embeddings.npy         (Stage 09; only used when dimensions=3)
@@ -71,6 +71,15 @@ rule layout:
             zs = [p["z"] for p in positions.values()]
             _log.info("Added z (PCA comp %d); range %.1f–%.1f",
                       cfg.get("z_component", 0), min(zs), max(zs))
+
+        # Open the flat map up into a real 3D cloud (ADR 012).
+        relax = cfg.get("relax_3d") or {}
+        if cfg.get("dimensions", 2) == 3 and relax.get("enabled"):
+            from src.layout_builder import relax_3d
+
+            params = {k: v for k, v in relax.items() if k != "enabled"}
+            _log.info("Relaxing %d nodes in 3D (%s)", len(positions), params)
+            positions = relax_3d(positions, edges, **params)
 
         layout_path = Path(output.layout)
         layout_path.parent.mkdir(parents=True, exist_ok=True)

@@ -156,11 +156,33 @@ def test_build_graph_unclassified_degree_zero():
     assert u["degree"] == 0
 
 
-def test_build_graph_size_matches_degree():
+def test_build_graph_size_matches_in_degree():
     nodes, _ = build_graph(LAWS, EDGES, "DE-BUND")
     for n in nodes:
-        expected = compute_size(n["degree"])
+        expected = compute_size(n["in_degree"])
         assert n["size"] == expected
+
+
+def test_build_graph_in_degree():
+    nodes, _ = build_graph(LAWS, EDGES, "DE-BUND")
+    by_id = {n["id"]: n for n in nodes}
+    assert by_id["DE-BUND/StGB"]["in_degree"] == 1
+    assert by_id["DE-BUND/BGB"]["in_degree"] == 0
+
+
+def test_build_graph_citing_many_laws_does_not_grow_a_node():
+    # BGB cites two laws but nobody cites it: it stays at the minimum size.
+    nodes, _ = build_graph(LAWS, EDGES, "DE-BUND")
+    bgb = next(n for n in nodes if n["id"] == "DE-BUND/BGB")
+    assert bgb["size"] == compute_size(0)
+
+
+def test_build_graph_soft_edges_do_not_count():
+    soft = {"source": "DE-BUND/BGB", "target": "DE-BUND/StGB", "type": "soft", "weight": 0.1}
+    nodes, edges = build_graph(LAWS, EDGES + [soft], "DE-BUND")
+    stgb = next(n for n in nodes if n["id"] == "DE-BUND/StGB")
+    assert stgb["degree"] == 1 and stgb["in_degree"] == 1
+    assert soft in edges   # still passed through for the layout
 
 
 # ---------------------------------------------------------------------------

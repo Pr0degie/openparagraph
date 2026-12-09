@@ -31,6 +31,21 @@ layout:
   z_source: "pca-embeddings"   # z = a principal component of the stage-09 embeddings
   z_scale: 6000.0              # ≈ x/y std, so z spread is comparable to the map
   z_component: 0               # which principal component becomes z
+  # 3D relaxation (ADR 012): starting from FA2 x/y + PCA z, a short spring
+  # simulation spreads the dense core into a real 3D cloud. Coordinates are
+  # rescaled to an RMS radius of `radius` first; distances are in that unit.
+  # Deterministic. Exact pairwise repulsion: a few minutes for ~6k laws.
+  relax_3d:
+    enabled: true
+    ticks: 300
+    radius: 100.0
+    hard_distance: 7.0         # rest length of a reference
+    soft_distance: 12.0        # rest length of an embedding-neighbour edge
+    hard_strength: 0.9         # divided by the smaller degree of the two laws
+    soft_strength: 0.05
+    repulsion: 9.0
+    repulsion_range: 120.0     # laws further apart than this ignore each other
+    centering: 0.01            # weak pull to the middle; keeps strays in view
 
 validation:
   min_nodes: 5000
