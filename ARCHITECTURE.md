@@ -107,6 +107,7 @@ artifacts; the frontend is a static bundle that fetches them.
 | Diff engine | **diff-match-patch** | Tiny client-side lib; reconstructs versions from base + forward patches |
 | Search | **FlexSearch** | Fastest client-side full-text index; title + short description |
 | Build tool | **Vite** + TypeScript | Fast HMR, static output |
+| Frontend smoke test | **vitest** + **playwright-core** (dev only) | Drives an installed Chrome/Edge; `playwright-core` downloads no browser. A real browser is the only thing that compiles the shaders |
 | Hosting | **Vercel** (or Netlify / GH Pages) | Free static hosting, auto-rebuild on data commit |
 | CI / cron | **GitHub Actions** | Free for public repos; scheduled data refresh + PR checks |
 

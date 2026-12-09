@@ -102,6 +102,7 @@ export function buildTuningPanel(panel: HTMLElement, apply: (key: TuneKey, value
     const out = document.createElement('output')
     const input = document.createElement('input')
     input.type = 'range'
+    input.dataset.key = spec.key
     input.min = String(spec.min)
     input.max = String(spec.max)
     input.step = String(spec.step)

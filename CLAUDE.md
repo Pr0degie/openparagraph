@@ -124,8 +124,11 @@ ARCHITECTURE.md in the same change.**
   fixture XML snippets committed under `pipeline/tests/fixtures/`.
 - The `17_validate` stage is the integration gate: node/edge counts in range, no
   dangling resolver entries, schema valid. CI runs it on a small sample corpus.
-- Frontend: keep it light for now — type-check + a smoke test that the bundle
-  loads sample data and renders without throwing.
+- Frontend: keep it light — `pnpm build` (type-check), `pnpm lint`, and
+  `pnpm test`: one smoke test (`web/tests/smoke.test.ts`) that opens the page
+  in a real, already installed browser (Chrome or Edge), uses every control
+  once and fails on any console error. Shader mistakes only show up there —
+  type-check and build cannot see GLSL. Run it after touching `shaders.ts`.
 
 ## CI / data
 

@@ -1,0 +1,120 @@
+// Smoke test: the page loads its data and draws the cloud in a real browser
+// without throwing — then every control is used once.
+//
+// A real browser on purpose. The shaders are compiled by the GPU driver, and
+// nothing short of that catches a GLSL mistake: a reserved word as a parameter
+// name once turned the page black while type-check and build stayed green.
+// three.js reports a failed shader through console.error, which is what this
+// test listens for.
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium, type Browser, type Page } from 'playwright-core'
+import { createServer, type ViteDevServer } from 'vite'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+let server: ViteDevServer
+let browser: Browser
+let url: string
+
+/** Uses a browser that is already installed; nothing is downloaded. */
+async function launch(): Promise<Browser> {
+  const failures: string[] = []
+  for (const channel of ['chrome', 'msedge', undefined]) {
+    try {
+      return await chromium.launch({ channel, headless: true })
+    } catch (error) {
+      failures.push(`${channel ?? 'bundled chromium'}: ${String(error).split('\n')[0]}`)
+    }
+  }
+  throw new Error(`The smoke test needs Chrome, Edge or Playwright's Chromium.\n${failures.join('\n')}`)
+}
+
+beforeAll(async () => {
+  server = await createServer({ root, logLevel: 'silent', server: { host: '127.0.0.1', port: 5199 } })
+  await server.listen()
+  url = server.resolvedUrls!.local[0]
+  browser = await launch()
+}, 60_000)
+
+afterAll(async () => {
+  await browser?.close()
+  await server?.close()
+})
+
+async function open(viewport: { width: number; height: number }): Promise<{ page: Page; problems: string[] }> {
+  // reduced motion skips the fly-in, so the cloud is in place at once
+  const context = await browser.newContext({ viewport, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  const problems: string[] = []
+  page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !/favicon/.test(message.location().url)) problems.push(message.text().slice(0, 600))
+  })
+  await page.goto(url, { waitUntil: 'networkidle' })
+  // main.ts empties #status once data and renderer are up; an error stays in it
+  await page.waitForFunction(() => document.getElementById('status')?.textContent === '', undefined, { timeout: 20_000 })
+  return { page, problems }
+}
+
+const setSlider = (page: Page, key: string, value: number) =>
+  page.evaluate(
+    ([key, value]) => {
+      const input = document.querySelector<HTMLInputElement>(`#tune input[data-key="${key}"]`)
+      if (!input) throw new Error(`no slider for ${key}`)
+      input.value = String(value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    },
+    [key, value] as const,
+  )
+
+test('the cloud loads and every control works without an error', async () => {
+  const { page, problems } = await open({ width: 1280, height: 800 })
+  expect(await page.locator('#labels span').count()).toBeGreaterThan(0)
+
+  // views and styles: each switches shader uniforms or material state
+  for (const view of ['2d', '2.5d', '3d']) {
+    await page.click(`#views button[data-view="${view}"]`)
+    await page.waitForTimeout(150)
+    expect(await page.getAttribute(`#views button[data-view="${view}"]`, 'aria-pressed')).toBe('true')
+  }
+  await page.selectOption('#look', 'ball')
+  await page.waitForTimeout(150)
+  await page.selectOption('#look', 'light')
+
+  // sliders: one of each kind (shader uniform, camera, labels, selection)
+  await page.click('#tuneBtn')
+  expect(await page.locator('#tune input[type="range"]').count()).toBeGreaterThan(15)
+  for (const [key, value] of [['lineWidth', 4], ['pull', 0.5], ['fov', 80], ['labelCount', 60], ['dim', 0.4]] as const) {
+    await setSlider(page, key, value)
+  }
+  await page.click('#tune .actions button') // "Zurücksetzen"
+  await page.click('#tuneBtn')
+
+  // search → select → the card shows; a right click lets go again
+  await page.fill('#q', 'ge')
+  await page.click('#hits button')
+  expect(await page.isHidden('#card')).toBe(false)
+  expect((await page.textContent('#cAbk'))?.length).toBeGreaterThan(0)
+  await page.mouse.click(640, 300, { button: 'right' })
+  expect(await page.isHidden('#card')).toBe(true)
+
+  // time
+  await page.fill('#year', '1950')
+  expect(await page.textContent('#yearOut')).toContain('1950')
+
+  await page.waitForTimeout(300)
+  expect(problems).toEqual([])
+}, 60_000)
+
+test('the page works at phone size', async () => {
+  const { page, problems } = await open({ width: 390, height: 780 })
+  await page.click('#tuneBtn')
+  // the panel must stay inside the screen and above the bottom bar
+  const panel = (await page.locator('#tune').boundingBox())!
+  expect(panel.x).toBeGreaterThanOrEqual(0)
+  expect(panel.x + panel.width).toBeLessThanOrEqual(390)
+  await page.click('#views button[data-view="2d"]')
+  await page.waitForTimeout(300)
+  expect(problems).toEqual([])
+}, 60_000)
