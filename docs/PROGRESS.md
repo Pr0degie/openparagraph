@@ -15,7 +15,7 @@ gepusht, `main` unberührt): 24.694 Verweise, jedes Gesetz mit `in_degree`, `z`
 und Platz auf der flachen
 Karte (`fx`/`fy`). Das Frontend hat Regler für das Aussehen, drei Ansichten
 (2D / 2,5D / 3D) und die Darstellung Licht oder Kugel. Ein voller Lauf dauert
-9:54 statt 21 min (Stufe 12: 1:43 statt 14:19) und ist jetzt reproduzierbar.
+7:23 statt 21 min (Stufe 12: 1:51 statt 14:19) und ist jetzt reproduzierbar.
 Offen: Tobis Blick auf Desktop und Handy; danach entscheidet er, wann der Branch
 nach `main` geht. Stufe 5 (Zeitachse) ist als „Wachsen"-Regler angefangen,
 Versionen/Diffs sind offen.
@@ -118,6 +118,32 @@ Namen auf; zwei davon sind streng genommen keine Fassungen, sondern zwei
 verschiedene Rechtsakte gleichen Titels (AusbBerAufhV 1972/2001,
 ZJDVtrÄndVtr 2018/2023) — beide werden derzeit von niemandem zitiert.
 Bekannter Preis: ein Verweis auf die alte Fassung landet bei der neuen.
+
+**Zweite Beschleunigungsrunde (Tobi: „noch schneller, ohne Qualität
+einzubüßen?") — voller Lauf 7:23 statt 9:54 min, Daten Byte für Byte gleich:**
+- Stufe 07 verteilt die Gesetze auf Prozesse (`match_law_files`, `threads: 8`):
+  9 s statt 40 s allein bzw. 136 s im vollen Lauf.
+- Das FNA-PDF hat eine eigene Regel (`parse_fna_pdf`, 81 s). Vorher wurde es
+  bei jedem Lauf von Stufe 05 neu ausgewertet — die „Cache"-Datei war ein
+  Output derselben Regel, und Outputs löscht Snakemake vor dem Lauf. Jetzt
+  läuft es neben dem Download und nur, wenn sich PDF oder Parser ändern.
+- **Nicht bestätigt:** Mit `--cores all` lädt Stufe 02 mit 8 statt 4
+  Verbindungen, war aber nicht schneller (184 s gegen 174 s) — der Download
+  hängt am Server, nicht an der Zahl der Verbindungen. Und die beiden
+  Entspannungen gleichzeitig sparen nur ~5 s (31,8 statt 36,7 s), weil sie
+  sich die Kerne teilen.
+- Wo die 7:23 bleiben: Download 3:04, Embeddings 2:04, Layout 1:51 (davon FA2
+  73 s), Parsen/Tabelle/Klassifizieren 0:26. Einziger großer Hebel, der bleibt:
+  Embeddings auf der GPU (RTX 4070 ist da, installiert ist CPU-PyTorch) —
+  geschätzt 10–15 s statt 2:04, aber dann weichen Tobis Rechner und die CI in
+  den letzten Stellen ab. Tobi hat das noch nicht entschieden.
+
+**Frontend-Werkzeug:** `pnpm lint` (ESLint-Flat-Config) und `pnpm test`
+(Smoke-Test in installiertem Chrome/Edge, ~4 s) funktionieren jetzt; beide
+waren vorher kaputt. Der Smoke-Test fand sofort einen Fehler: am Handy-Format
+überdeckten die Panels die Ansichts-Knöpfe — behoben (`--top-h`).
+`flexsearch`/`diff-match-patch` sind aus `package.json` entfernt (unbenutzt,
+bleiben der Plan). `ruff check .` ist sauber.
 
 **Frontend (`746735f`, `2bc5190`):**
 - `web/src/tuning.ts`: 21 Regler (Lichter, Verbindungen, Raum, Bewegung, Namen,
@@ -278,9 +304,11 @@ Key decisions:
    Gesetzestext in der Karte.
 
 ## Open questions / parked thoughts
-- Nach Stufe 12 sind die langsamsten Stufen: 02 Download (2:46, nur wenn sie
-  neu läuft), 09 Embeddings (~2 min, nur wenn sich Stufe 06 ändert), 05 FNA-PDF
-  (1:20), 07 Verweise (0:45, ein Kern).
+- Münz-Bekanntmachungen: 340 von 6.153 Knoten, 238 zitieren das MünzG, 234
+  davon haben keine andere Verbindung; insgesamt sind 862 Knoten
+  Bekanntmachungen (14 %). Tobi wollte nach dem ersten Lauf draufschauen.
+- `web/pnpm.yaml` (gleicher Inhalt wie `pnpm-workspace.yaml`) liegt seit dem
+  ersten Scaffold im Repo; ob pnpm 11 es liest, ist ungeklärt.
 - In der Kugel-Darstellung liegen in 2D alle Kugeln auf derselben Tiefe; wo
   sich zwei doch berühren, gewinnt die Zeichenreihenfolge.
 - Verweise auf eine alte Fassung landen bei der gleichnamigen Nachfolgerin
