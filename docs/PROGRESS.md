@@ -23,8 +23,9 @@ entscheidet er, wann der Branch nach `main` geht. Stufe 5 (Zeitachse) ist als
 
 ## Last session
 2026-12-09 (abends, Windows). **Erster voller Lauf mit dem neuen Stand, Ergebnis
-geprüft, Pipeline schnell und reproduzierbar gemacht (ADR 013), Frontend um
-Regler, Ansichten und Kugel-Darstellung erweitert.**
+geprüft, Pipeline schnell und reproduzierbar gemacht (ADR 013), Embeddings auf
+die Grafikkarte gelegt (ADR 014), Frontend um Regler, Ansichten und
+Kugel-Darstellung erweitert.**
 
 So startet man: `cd pipeline; uv sync; uv run snakemake --cores all bundle`
 (nach Code-Änderungen ohne `--forcerun`), `uv run pytest`; `cd web;
@@ -320,6 +321,11 @@ Key decisions:
    drin bleiben?
 
 ## Open questions / parked thoughts
+- Stufe 09 fragt bei jedem Lauf den Hugging-Face-Hub nach dem Modell (Warnung
+  „unauthenticated requests"), obwohl es lokal im Cache liegt. Mit
+  `HF_HUB_OFFLINE=1` liefe sie ohne Netz; nicht eingestellt.
+- Der volle Lauf mit GPU-Embeddings ist nur gerechnet (7:23 − 1:49), nicht am
+  Stück gemessen — beim nächsten echten vollen Lauf die Zeit notieren.
 - Münz-Bekanntmachungen: 340 von 6.153 Knoten, 238 zitieren das MünzG, 234
   davon haben keine andere Verbindung; insgesamt sind 862 Knoten
   Bekanntmachungen (14 %). Tobi wollte nach dem ersten Lauf draufschauen.
