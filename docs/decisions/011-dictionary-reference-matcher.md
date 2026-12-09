@@ -1,0 +1,77 @@
+# 011 — Verweise per Namens-Wörterbuch finden statt mit refex
+
+**Status:** accepted
+**Date:** 2026-12-09
+
+## Context
+
+Stufe 07/08 fanden Verweise in zwei Schritten: `refex` zog Zitate aus dem Text,
+der Resolver ordnete das Freitext-Feld `book` einem Gesetz zu (ADR 003, 006, 007).
+Im Ergebnis fehlte der größte Teil der Struktur: 5.994 Kanten, nur die Hälfte der
+Gesetze hatte überhaupt eine, das BGB wurde von 21 Gesetzen zitiert, das
+Grundgesetz von keinem. Ursachen im Resolver:
+
+- Schlüssel unter drei Zeichen wurden verworfen — „GG" konnte nie auflösen.
+- Gebeugte Namen passten nicht zum Titel: „des Bürgerlichen Gesetzbuchs" ≠
+  „Bürgerliches Gesetzbuch".
+- „Fünftes Buch Sozialgesetzbuch" / „SGB V" wurden nicht auf `SGB 5` abgebildet.
+
+Dazu kam refex selbst: ~49 % Fehltreffer, die ein Wortfilter abfangen musste, und
+Endlosschleifen bei einzelnen Gesetzen, für die ADR 008 einen Prozess-Pool mit
+Timeout brauchte.
+
+## Decision
+
+**Der Korpus ist geschlossen — also suchen wir die Namen, die wir kennen.**
+`pipeline/src/ref_matcher.py` baut aus `jurabk`, `langue` und TOC-Titel ein
+Wörterbuch und sucht es im Text jedes Gesetzes:
+
+- Abkürzungen (mind. zwei Großbuchstaben) matchen exakt und case-sensitiv;
+  Jahres-Suffixe werden abgetrennt („BBG 2009" ist auch „BBG", bei mehreren
+  Fassungen gewinnt die jüngste).
+- Titel und Kurzbezeichnungen matchen auf grob gestemmten Tokens, damit jede
+  Beugung denselben Schlüssel trifft.
+- An jeder Stelle gewinnt der längste Treffer („Einführungsgesetz zum
+  Bürgerlichen Gesetzbuche" → BGBEG, nicht BGB).
+- SGB-Bücher werden vorab auf „SGB n" normalisiert.
+- Ein Name, den mehrere Gesetze beanspruchen, wird verworfen; Ein-Wort-Namen
+  zählen nur, wenn sie wie ein Gesetzesname enden und nicht generisch sind.
+
+Stufe 07 schreibt einen Datensatz je Paar (Quelle → Ziel, Anzahl, Fundstellen),
+Stufe 08 macht daraus nur noch Kanten und `reference-resolver.json`.
+`legal-reference-extraction` und `pebble` entfallen als Dependencies.
+
+Gemessen auf dem vollen Bestand (Texte aus `kmein/gesetze`, 6.146 Gesetze, durch
+die echten Regeln 07 + 08): **24.213 Kanten**, 5.289 Gesetze mit mindestens
+einer, BGB 476, GG 590, SGB 5 197 eingehend — in ~30 s auf einem Kern. Von den
+alten Kanten werden 95 % wiedergefunden (der Rest sind fast nur Selbstverweise).
+Zwei Stichproben (30 und 14 zufällig gezogene Kanten) waren alle korrekt — das
+ist ein Indiz, kein Beweis.
+
+## Alternatives considered
+
+- **Resolver flicken** (kurze Schlüssel zulassen, Beugung normalisieren) —
+  verworfen: behebt die Zuordnung, aber nicht, was refex gar nicht erst findet,
+  und behält Fehltreffer-Filter, Prozess-Pool und Timeouts.
+- **NER / ML-Modell** — verworfen: schwere Dependency für ein Problem, das bei
+  bekanntem Zielkatalog ein Nachschlagen ist.
+- **Nur nach „§ … <Name>"-Mustern suchen** — verworfen: „nach dem
+  Bundesbeamtengesetz" ist auch ein Verweis; der Namenstreffer genügt.
+
+## Consequences
+
+- Löst ADR 003, 006, 007, 008 ab. `ref_extractor.py`, `ref_resolver.py` und ihre
+  Tests sind gelöscht; die CLAUDE.md-Regel „immer über legal-reference-extraction"
+  ist ersetzt.
+- Kanten sind **Gesetz → Gesetz**. Die zitierte §-Nummer wird nicht mehr
+  mitgeführt; `reference-resolver.json` bildet jetzt den gefundenen Namen
+  („bürgerlichen gesetzbuchs") auf das Ziel ab statt der ganzen Zitatstelle. Wer
+  später auf einzelne Paragraphen verlinken will, muss das am Treffer ergänzen.
+- Kanten tragen zusätzlich `count`; `weight` bleibt 1.0, damit Wiederholungen
+  das Layout nicht verzerren.
+- Bekannte Lücken: Namen, die sich mehrere Gesetze teilen, fehlen (z. B.
+  „Einigungsvertrag", „Bundesbeamtengesetz" ausgeschrieben); Verweise auf nicht
+  mehr geltende Gesetze haben kein Ziel.
+- Die Messung lief auf Markdown-Texten, nicht auf dem GII-XML. `langue` und
+  `jurabk` aus GII können im Detail abweichen — die Zahlen nach dem ersten
+  echten Pipeline-Lauf gegenprüfen.

@@ -1,6 +1,6 @@
 # 003 — Reference resolver: jurabk-based lookup with false-positive filter
 
-**Status:** accepted  
+**Status:** superseded by 011  
 **Date:** 2026-05-30  
 **Spike:** `docs/spike_c.md`, `pipeline/spikes/spike_c_references.py`
 

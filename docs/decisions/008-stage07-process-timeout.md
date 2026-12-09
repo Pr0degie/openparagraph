@@ -1,6 +1,6 @@
 # 008 — Stage 07: pebble.ProcessPool statt ProcessPoolExecutor für Worker-Timeouts
 
-**Status:** accepted  
+**Status:** superseded by 011  
 **Date:** 2026-05-31
 
 ## Context
