@@ -17,8 +17,15 @@
         <ul id="hits"></ul>
       </div>
       <button id="legendBtn" class="pill" aria-expanded="false" aria-controls="legend" hidden>Farben</button>
+      <button id="tuneBtn" class="pill" aria-expanded="false" aria-controls="tune">Regler</button>
+      <div id="views" class="pill" role="group" aria-label="Ansicht">
+        <button data-view="2d" aria-pressed="false">2D</button>
+        <button data-view="2.5d" aria-pressed="false">2,5D</button>
+        <button data-view="3d" aria-pressed="true">3D</button>
+      </div>
     </div>
     <ul id="legend" hidden></ul>
+    <section id="tune" aria-label="Regler für das Aussehen der Wolke" hidden></section>
 
     <section id="card" hidden aria-live="polite">
       <button id="close" aria-label="Auswahl schließen">×</button>

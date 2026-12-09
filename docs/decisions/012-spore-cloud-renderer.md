@@ -79,3 +79,24 @@ Zwei Messungen haben die Lösung bestimmt:
   Gruppe 5 falsch benannt (5 = Verteidigung, 6 = Finanzwesen, 7 =
   Wirtschaftsrecht, 8 = Arbeit/Soziales, 9 = Verkehr/Post). Noch zu korrigieren.
 - Schriften kommen vom System — keine Requests an Dritte (Google Fonts).
+- **Nachtrag vom selben Tag:** Tobi wollte das Aussehen selbst einstellen können.
+  `web/src/tuning.ts` beschreibt rund 20 Regler (Lichter, Verbindungen, Raum,
+  Bewegung, Namen, Auswahl); jeder setzt nur ein Uniform oder ein Feld in
+  `cloud.ts`, die Werte liegen als Nutzer-Einstellung in `localStorage`. Zwei
+  Folgen für den Renderer:
+  - Verweise sind jetzt *ein* `THREE.Mesh` aus Vierecken statt `LineSegments`,
+    weil GL-Linien praktisch überall genau ein Pixel breit sind. Der Vertex-Shader
+    verbreitert jedes Viereck im Bildraum; es bleibt bei einem Draw Call.
+  - „Anziehung" ist ein Ansichts-Effekt: jede Spore rückt zum Mittelpunkt der
+    Gesetze, mit denen sie verbunden ist (`aHome`, beim Laden berechnet). Das ist
+    keine neue Simulation — die echten Kräfte bleiben `layout.relax_3d` in der
+    Pipeline.
+- **Ansichten 2D / 2,5D / 3D sind zurück** (Tobi, selber Tag) — wie oben
+  vorgesehen als Kamera-Voreinstellung, nicht als zweiter Renderer: `uDepth`
+  drückt die z-Achse im Shader zusammen (0 / 0,3 / 1), `Cloud.setView` stellt
+  die Kamera davor bzw. schräg dazu; in 2D verschiebt Ziehen die Karte, statt sie
+  zu drehen. Die flache Karte ist damit die x/y-Projektion der entspannten
+  Wolke, nicht die ursprüngliche FA2-Karte — die gibt die Pipeline nicht mehr
+  getrennt aus.
+- `relax_3d` rechnet die Abstoßung seit demselben Tag über Matrixprodukte statt
+  Paar für Paar: gleiche Formel, etwa ein Viertel der Zeit je Tick.

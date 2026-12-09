@@ -6,16 +6,22 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { GraphEdge, GraphNode } from './types'
 import { LINE_FRAGMENT, LINE_VERTEX, POINT_FRAGMENT, POINT_VERTEX } from './shaders'
+import { defaultTuning, type TuneKey } from './tuning'
 
 export const YEAR_MIN = 1870
 
 const CLOUD_RADIUS = 100 // layout is rescaled so its RMS radius is this
 const INTRO_SECONDS = 4.5
-const DRIFT_AMPLITUDE = 2.4
-const LABEL_COUNT = 22
 const AUTO_MIN_FPS = 28 // below this, "auto" motion switches the drift off
+const BASE_FOV = 55 // spore sizes are tuned for this field of view
 
 export type MotionMode = 'auto' | 'on' | 'off'
+
+/** Three ways to look at the one cloud — camera presets, not separate renderers. */
+export type ViewMode = '2d' | '2.5d' | '3d'
+const VIEW_DEPTH: Record<ViewMode, number> = { '2d': 0, '2.5d': 0.3, '3d': 1 } // share of the z axis kept
+const VIEW_TILT = 0.75 // radians the 2.5D camera is tipped back from straight-on
+const VIEW_MS = 900
 
 export interface Spore {
   node: GraphNode
@@ -54,8 +60,10 @@ export class Cloud {
   private readonly n: number
   private readonly renderer: THREE.WebGLRenderer
   private readonly scene = new THREE.Scene()
-  private readonly camera = new THREE.PerspectiveCamera(55, 1, 1, 3000)
+  private readonly camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 1, 3000)
   private readonly controls: OrbitControls
+  /** The look, as set by the sliders (tuning.ts). */
+  private readonly t = defaultTuning()
   private readonly uniforms = {
     uTime: { value: 0 },
     uIntro: { value: 0 },
@@ -63,9 +71,24 @@ export class Cloud {
     uYear: { value: 9999 },
     uPx: { value: 1 },
     uSelected: { value: 0 },
+    uViewport: { value: new THREE.Vector2(1, 1) },
+    uSize: { value: this.t.size },
+    uSizeContrast: { value: this.t.sizeContrast },
+    uGlow: { value: this.t.glow },
+    uHalo: { value: this.t.halo },
+    uPulse: { value: this.t.pulse },
+    uSaturation: { value: this.t.saturation },
+    uLineWidth: { value: this.t.lineWidth },
+    uLine: { value: this.t.line },
+    uLit: { value: this.t.lit },
+    uPull: { value: this.t.pull },
+    uSpread: { value: this.t.spread },
+    uFog: { value: this.t.fog },
+    uDepth: { value: 1 },
   }
 
   private readonly pos: Float32Array
+  private readonly home: Float32Array // centre of each spore's linked laws
   private readonly seed: Float32Array
   private readonly size: Float32Array
   private readonly year: Float32Array
@@ -75,30 +98,35 @@ export class Cloud {
   private readonly pointGeo: THREE.BufferGeometry
   private readonly lineGeo: THREE.BufferGeometry
 
-  private readonly labelIds: number[]
-  private readonly labelEls: HTMLSpanElement[]
+  private readonly byCitations: number[] // spore indices, most-cited first
+  private readonly labelEls: HTMLSpanElement[] = [] // one per entry of byCitations, made on demand
   private readonly selectedLabel: HTMLSpanElement
   private placed: number[] = []
 
   private width = 1
   private height = 1
+  private ratio = 1
   private dirty = true
   private motionMode: MotionMode = 'auto'
   private motionOn: boolean
   private autoVerdict: boolean | null = null
   private readonly reducedMotion: boolean
+  private viewMode: ViewMode = '3d'
+  private flatten: null | { t0: number; from: number; to: number; ms: number } = null
   private fly: null | {
     t0: number
+    ms: number
     fromTarget: THREE.Vector3
     toTarget: THREE.Vector3
     fromCam: THREE.Vector3
     toCam: THREE.Vector3
   } = null
   private readonly tmp = new THREE.Vector3()
+  private readonly tmp2 = new THREE.Vector3()
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    labelLayer: HTMLElement,
+    private readonly labelLayer: HTMLElement,
     nodes: GraphNode[],
     edges: GraphEdge[],
   ) {
@@ -147,6 +175,21 @@ export class Cloud {
     const scale = CLOUD_RADIUS / (Math.sqrt(r2 / Math.max(n, 1)) || 1)
     for (let i = 0; i < pos.length; i++) pos[i] *= scale
 
+    // The "Anziehung" slider moves each spore towards the middle of the laws it
+    // is linked to. That is a view effect on top of the pipeline layout, not a
+    // new simulation — the real forces are `layout.relax_3d` in the pipeline.
+    const home = (this.home = new Float32Array(n * 3))
+    this.spores.forEach((spore, i) => {
+      const linked = spore.cites.length + spore.citedBy.length
+      if (linked === 0) {
+        home.set(pos.subarray(i * 3, i * 3 + 3), i * 3)
+        return
+      }
+      for (const j of spore.cites) for (let a = 0; a < 3; a++) home[i * 3 + a] += pos[j * 3 + a]
+      for (const j of spore.citedBy) for (let a = 0; a < 3; a++) home[i * 3 + a] += pos[j * 3 + a]
+      for (let a = 0; a < 3; a++) home[i * 3 + a] /= linked
+    })
+
     // ── per-spore attributes ─────────────────────────────────────────────────
     const start = new Float32Array(n * 3)
     const color = new Float32Array(n * 3)
@@ -167,23 +210,44 @@ export class Cloud {
       color.set(hexToRgb(nodes[i].color), i * 3)
     }
 
-    const lPos = new Float32Array(m * 6)
-    const lStart = new Float32Array(m * 6)
-    const lColor = new Float32Array(m * 6)
-    const lSeed = new Float32Array(m * 2)
-    const lYear = new Float32Array(m * 2)
-    this.lit = new Float32Array(m * 2)
+    // Every reference is a quad of four vertices: two at each end, one per
+    // side. Each vertex also carries the far end, so the shader can work out
+    // the line's direction on screen and widen it by a pixel width.
+    const lPos = new Float32Array(m * 12)
+    const lStart = new Float32Array(m * 12)
+    const lHome = new Float32Array(m * 12)
+    const lOther = new Float32Array(m * 12)
+    const lOtherStart = new Float32Array(m * 12)
+    const lOtherHome = new Float32Array(m * 12)
+    const lColor = new Float32Array(m * 12)
+    const lSeed = new Float32Array(m * 4)
+    const lOtherSeed = new Float32Array(m * 4)
+    const lYear = new Float32Array(m * 4)
+    const lSide = new Float32Array(m * 4)
+    const lIndex = new Uint32Array(m * 6)
+    this.lit = new Float32Array(m * 4)
+    const xyz = (array: Float32Array, v: number) => array.subarray(v * 3, v * 3 + 3)
     for (let k = 0; k < m; k++) {
       const ends = [pairs[k * 2], pairs[k * 2 + 1]]
-      ends.forEach((v, e) => {
-        const o = k * 6 + e * 3
-        lPos.set(pos.subarray(v * 3, v * 3 + 3), o)
-        lStart.set(start.subarray(v * 3, v * 3 + 3), o)
-        lColor.set(color.subarray(v * 3, v * 3 + 3), o)
-        lSeed[k * 2 + e] = this.seed[v]
+      for (let c = 0; c < 4; c++) {
+        const own = ends[c >> 1]
+        const other = ends[1 - (c >> 1)]
+        const vertex = k * 4 + c
+        lPos.set(xyz(pos, own), vertex * 3)
+        lStart.set(xyz(start, own), vertex * 3)
+        lHome.set(xyz(home, own), vertex * 3)
+        lOther.set(xyz(pos, other), vertex * 3)
+        lOtherStart.set(xyz(start, other), vertex * 3)
+        lOtherHome.set(xyz(home, other), vertex * 3)
+        lColor.set(xyz(color, own), vertex * 3)
+        lSeed[vertex] = this.seed[own]
+        lOtherSeed[vertex] = this.seed[other]
         // an edge exists once both of its laws do
-        lYear[k * 2 + e] = Math.max(this.year[ends[0]], this.year[ends[1]])
-      })
+        lYear[vertex] = Math.max(this.year[ends[0]], this.year[ends[1]])
+        // the far end sees the line run the other way, so its sides are swapped
+        lSide[vertex] = (c & 1 ? -1 : 1) * (c >> 1 ? -1 : 1)
+      }
+      lIndex.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 1, k * 4 + 3, k * 4 + 2], k * 6)
     }
 
     const geometry = (attrs: Record<string, [Float32Array, number]>) => {
@@ -204,17 +268,21 @@ export class Cloud {
         depthWrite: false,
         depthTest: false,
         blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide, // a line's quad faces either way, depending on its direction
       })
 
     this.pointGeo = geometry({
-      position: [pos, 3], aStart: [start, 3], aSeed: [this.seed, 1], aSize: [this.size, 1],
-      aColor: [color, 3], aYear: [this.year, 1], aDim: [this.dim, 1],
+      position: [pos, 3], aStart: [start, 3], aHome: [home, 3], aSeed: [this.seed, 1],
+      aSize: [this.size, 1], aColor: [color, 3], aYear: [this.year, 1], aDim: [this.dim, 1],
     })
     this.lineGeo = geometry({
-      position: [lPos, 3], aStart: [lStart, 3], aSeed: [lSeed, 1],
+      position: [lPos, 3], aStart: [lStart, 3], aHome: [lHome, 3], aSeed: [lSeed, 1],
+      aOther: [lOther, 3], aOtherStart: [lOtherStart, 3], aOtherHome: [lOtherHome, 3],
+      aOtherSeed: [lOtherSeed, 1], aSide: [lSide, 1],
       aColor: [lColor, 3], aYear: [lYear, 1], aLit: [this.lit, 1],
     })
-    this.scene.add(new THREE.LineSegments(this.lineGeo, material(LINE_VERTEX, LINE_FRAGMENT)))
+    this.lineGeo.setIndex(new THREE.BufferAttribute(lIndex, 1))
+    this.scene.add(new THREE.Mesh(this.lineGeo, material(LINE_VERTEX, LINE_FRAGMENT)))
     this.scene.add(new THREE.Points(this.pointGeo, material(POINT_VERTEX, POINT_FRAGMENT)))
 
     // ── renderer, camera, controls ───────────────────────────────────────────
@@ -232,21 +300,14 @@ export class Cloud {
     this.controls.addEventListener('change', () => (this.dirty = true))
 
     // ── labels for the most-cited laws ───────────────────────────────────────
-    const byCitations = this.spores.map((_, i) => i)
+    this.byCitations = this.spores.map((_, i) => i)
       .sort((a, b) => this.spores[b].citedBy.length - this.spores[a].citedBy.length)
-    this.labelIds = byCitations.slice(0, LABEL_COUNT)
-    const makeLabel = (text: string) => {
-      const el = document.createElement('span')
-      el.textContent = text
-      labelLayer.appendChild(el)
-      return el
-    }
-    this.labelEls = this.labelIds.map((i) => makeLabel(this.name(i)))
-    this.selectedLabel = makeLabel('')
+    this.selectedLabel = this.makeLabel('')
     this.selectedLabel.className = 'selected'
+    this.tune('labelCount', this.t.labelCount)
 
     this.uniforms.uYear.value = this.yearMax
-    this.uniforms.uDrift.value = this.motionOn ? DRIFT_AMPLITUDE : 0
+    this.uniforms.uDrift.value = this.motionOn ? this.t.drift : 0
     this.bindPicking()
     window.addEventListener('resize', () => this.resize())
     this.resize()
@@ -269,13 +330,14 @@ export class Cloud {
       this.selectedLabel.style.opacity = '0'
     } else {
       const spore = this.spores[index]
-      this.dim.fill(0.13)
+      // strictly below 1 even at the top of the slider: "<1" is what marks a spore as not highlighted
+      this.dim.fill(Math.min(this.t.dim, 0.99))
       for (const j of spore.citedBy) this.dim[j] = 1
       for (const j of spore.cites) this.dim[j] = 1
       this.dim[index] = 1.6
       for (let k = 0; k < this.edgePairs.length / 2; k++) {
         const on = this.edgePairs[k * 2] === index || this.edgePairs[k * 2 + 1] === index ? 1 : 0
-        this.lit[k * 2] = this.lit[k * 2 + 1] = on
+        this.lit.fill(on, k * 4, k * 4 + 4)
       }
       this.uniforms.uSelected.value = 1
       this.selectedLabel.textContent = this.name(index)
@@ -312,27 +374,116 @@ export class Cloud {
     return this.motionMode
   }
 
+  get view(): ViewMode {
+    return this.viewMode
+  }
+
+  /** 2D: a flat map seen head-on, drag moves it. 2.5D: a shallow slab seen at an
+   *  angle. 3D: the full cloud. The depth is squeezed in the shader (`uDepth`). */
+  setView(mode: ViewMode, animate = true): void {
+    this.viewMode = mode
+    const flat = mode === '2d'
+    this.controls.enableRotate = !flat
+    this.controls.mouseButtons.LEFT = flat ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
+    this.controls.touches.ONE = flat ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE
+    const ms = animate && !this.reducedMotion ? VIEW_MS : 0
+    this.flatten = { t0: performance.now(), from: this.uniforms.uDepth.value, to: VIEW_DEPTH[mode], ms }
+    if (mode !== '3d') {
+      // the map lies in the x/y plane: look at it along z, tipped back for 2.5D
+      const target = this.controls.target
+      const distance = this.camera.position.distanceTo(target)
+      const tilt = flat ? 0 : VIEW_TILT
+      this.fly = {
+        t0: performance.now(),
+        ms,
+        fromTarget: target.clone(),
+        toTarget: target.clone(),
+        fromCam: this.camera.position.clone(),
+        toCam: target.clone().add(new THREE.Vector3(0, -Math.sin(tilt) * distance, Math.cos(tilt) * distance)),
+      }
+    }
+    this.dirty = true
+  }
+
+  /** Set one slider value (tuning.ts). Only uniforms and plain fields change. */
+  tune(key: TuneKey, value: number): void {
+    this.t[key] = value
+    const u = this.uniforms
+    switch (key) {
+      case 'size': u.uSize.value = value; break
+      case 'sizeContrast': u.uSizeContrast.value = value; break
+      case 'glow': u.uGlow.value = value; break
+      case 'halo': u.uHalo.value = value; break
+      case 'pulse': u.uPulse.value = value; break
+      case 'saturation': u.uSaturation.value = value; break
+      case 'lineWidth': u.uLineWidth.value = value * this.ratio; break
+      case 'line': u.uLine.value = value; break
+      case 'lit': u.uLit.value = value; break
+      case 'pull': u.uPull.value = value; break
+      case 'spread': u.uSpread.value = value; break
+      case 'fog': u.uFog.value = value; break
+      case 'fov': this.resize(); break
+      case 'drift': u.uDrift.value = this.motionOn ? value : 0; break
+      case 'rotate': this.controls.autoRotateSpeed = value; break
+      case 'labelSize': this.labelLayer.style.fontSize = `${value}px`; break
+      case 'labelCount':
+        while (this.labelEls.length < Math.min(value, this.n)) {
+          this.labelEls.push(this.makeLabel(this.name(this.byCitations[this.labelEls.length])))
+        }
+        this.labelEls.forEach((el, k) => { if (k >= value) el.style.opacity = '0' })
+        break
+      case 'dim':
+        if (this.selected >= 0) this.select(this.selected)
+        break
+      // speed, labelOpacity, labelRange are read where they are used
+    }
+    this.dirty = true
+  }
+
   // ── internals ──────────────────────────────────────────────────────────────
+
+  private makeLabel(text: string): HTMLSpanElement {
+    const el = document.createElement('span')
+    el.textContent = text
+    this.labelLayer.appendChild(el)
+    return el
+  }
 
   /** "auto" keeps the drift unless the device proved too slow or asks for less motion. */
   private applyMotion(): void {
     this.motionOn =
       this.motionMode === 'on' ||
       (this.motionMode === 'auto' && !this.reducedMotion && this.autoVerdict !== false)
-    this.uniforms.uDrift.value = this.motionOn ? DRIFT_AMPLITUDE : 0
+    this.uniforms.uDrift.value = this.motionOn ? this.t.drift : 0
     this.dirty = true
     this.onStatus(this.motionOn, null)
+  }
+
+  /** Mirror of `placeAt` in shaders.ts after the fly-in, without the drift. */
+  private restPosition(i: number, out: THREE.Vector3): THREE.Vector3 {
+    const pull = this.t.pull
+    const spread = this.t.spread
+    return out.set(
+      (this.pos[i * 3] + (this.home[i * 3] - this.pos[i * 3]) * pull) * spread,
+      (this.pos[i * 3 + 1] + (this.home[i * 3 + 1] - this.pos[i * 3 + 1]) * pull) * spread,
+      (this.pos[i * 3 + 2] + (this.home[i * 3 + 2] - this.pos[i * 3 + 2]) * pull) * spread * this.uniforms.uDepth.value,
+    )
   }
 
   private sporePosition(i: number, out: THREE.Vector3): THREE.Vector3 {
     const t = this.uniforms.uTime.value
     const d = this.uniforms.uDrift.value
     const s = this.seed[i]
-    return out.set(
-      this.pos[i * 3] + driftAt(s, t, 0) * d,
-      this.pos[i * 3 + 1] + driftAt(s, t, 1) * d,
-      this.pos[i * 3 + 2] + driftAt(s, t, 2) * d,
-    )
+    this.restPosition(i, out)
+    out.x += driftAt(s, t, 0) * d
+    out.y += driftAt(s, t, 1) * d
+    out.z += driftAt(s, t, 2) * d * this.uniforms.uDepth.value
+    return out
+  }
+
+  /** A spore's size in world units as the shader draws it (without pulse and selection). */
+  private drawnSize(i: number): number {
+    return this.size[i] ** this.t.sizeContrast * this.t.size
   }
 
   /** On narrow screens the info card covers the lower part: shift the picture up. */
@@ -347,22 +498,28 @@ export class Cloud {
   private resize(): void {
     this.width = this.canvas.clientWidth || 1
     this.height = this.canvas.clientHeight || 1
-    const ratio = Math.min(window.devicePixelRatio || 1, 2)
+    const ratio = (this.ratio = Math.min(window.devicePixelRatio || 1, 2))
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(this.width, this.height, false)
     this.camera.aspect = this.width / this.height
+    this.camera.fov = this.t.fov
     this.applyViewOffset()
     this.camera.updateProjectionMatrix()
-    this.uniforms.uPx.value = this.height * ratio * 0.9
+    // a wider field of view shrinks everything on screen — spores included
+    const halfTan = (fov: number) => Math.tan((fov * Math.PI) / 360)
+    this.uniforms.uPx.value = this.height * ratio * 0.9 * (halfTan(BASE_FOV) / halfTan(this.t.fov))
+    this.uniforms.uViewport.value.set(this.width * ratio, this.height * ratio)
+    this.uniforms.uLineWidth.value = this.t.lineWidth * ratio
     this.dirty = true
   }
 
   private flyTo(index: number): void {
-    const to = new THREE.Vector3(this.pos[index * 3], this.pos[index * 3 + 1], this.pos[index * 3 + 2])
+    const to = this.restPosition(index, new THREE.Vector3())
     const direction = this.camera.position.clone().sub(this.controls.target).normalize()
-    const distance = Math.max(38, this.size[index] * 4.5)
+    const distance = Math.max(38, this.drawnSize(index) * 4.5)
     this.fly = {
       t0: performance.now(),
+      ms: 900,
       fromTarget: this.controls.target.clone(),
       toTarget: to,
       fromCam: this.camera.position.clone(),
@@ -382,6 +539,8 @@ export class Cloud {
       const held = performance.now() - down.t
       down = null
       if (moved > 49 || held > 500) return
+      // a right click lets go of the selection; a right drag still pans
+      if (ev.button === 2) return this.onPick(-1)
 
       const rect = this.canvas.getBoundingClientRect()
       const mx = ev.clientX - rect.left
@@ -398,7 +557,7 @@ export class Cloud {
         const sx = (p.x * 0.5 + 0.5) * this.width
         const sy = (-p.y * 0.5 + 0.5) * this.height
         const off = Math.hypot(sx - mx, sy - my)
-        const radius = Math.min(90, (this.size[i] * pxPerUnit) / distance) * 0.5
+        const radius = Math.min(120, (this.drawnSize(i) * pxPerUnit) / distance) * 0.5
         if (off > radius + 14) continue
         // prefer what is highlighted while something is selected
         const score = off - radius * 0.6 + (this.selected >= 0 && this.dim[i] < 1 ? 12 : 0)
@@ -424,14 +583,17 @@ export class Cloud {
       return
     }
     const dimmed = this.selected >= 0 && this.dim[index] < 1
-    const opacity = force ? 1 : Math.max(0, Math.min(0.85, (520 - distance) / 260)) * (dimmed ? 0.15 : 1)
+    // full strength up to half the range, gone at the full range
+    const near = Math.max(0, Math.min(1, (this.t.labelRange - distance) / (this.t.labelRange / 2)))
+    const opacity = force ? 1 : near * this.t.labelOpacity * (dimmed ? 0.15 : 1)
+    const em = this.t.labelSize / 11 // the estimates below were made for 11px type
     const x = (p.x * 0.5 + 0.5) * this.width + 8
-    const y = (-p.y * 0.5 + 0.5) * this.height - 7
-    const w = (el.textContent?.length ?? 0) * 6.8 + 6
+    const y = (-p.y * 0.5 + 0.5) * this.height - 7 * em
+    const w = (el.textContent?.length ?? 0) * 6.8 * em + 6
     if (!force) {
       // labels are placed most-cited first; later ones yield on overlap
       for (let b = 0; b < this.placed.length; b += 3) {
-        if (x < this.placed[b] + this.placed[b + 2] && x + w > this.placed[b] && Math.abs(y - this.placed[b + 1]) < 14) {
+        if (x < this.placed[b] + this.placed[b + 2] && x + w > this.placed[b] && Math.abs(y - this.placed[b + 1]) < 14 * em) {
           el.style.opacity = '0'
           return
         }
@@ -467,18 +629,33 @@ export class Cloud {
         }
       }
       if (this.motionOn) {
-        this.uniforms.uTime.value += dt
+        this.uniforms.uTime.value += dt * this.t.speed
+        this.dirty = true
+      }
+      if (this.flatten) {
+        const f = this.flatten.ms ? Math.min(1, (now - this.flatten.t0) / this.flatten.ms) : 1
+        const ease = f * f * (3 - 2 * f)
+        this.uniforms.uDepth.value = this.flatten.from + (this.flatten.to - this.flatten.from) * ease
+        if (f >= 1) this.flatten = null
         this.dirty = true
       }
       if (this.fly) {
-        const f = Math.min(1, (now - this.fly.t0) / 900)
+        const f = this.fly.ms ? Math.min(1, (now - this.fly.t0) / this.fly.ms) : 1
         const ease = f * f * (3 - 2 * f)
+        // Swing around the target instead of cutting straight through the
+        // cloud: blend the two viewing directions and the two distances.
+        const from = this.tmp.subVectors(this.fly.fromCam, this.fly.fromTarget)
+        const to = this.tmp2.subVectors(this.fly.toCam, this.fly.toTarget)
+        const length = from.length() + (to.length() - from.length()) * ease
+        from.lerp(to, ease)
+        if (from.lengthSq() > 1e-6) from.setLength(length)
         this.controls.target.lerpVectors(this.fly.fromTarget, this.fly.toTarget, ease)
-        this.camera.position.lerpVectors(this.fly.fromCam, this.fly.toCam, ease)
+        this.camera.position.copy(this.controls.target).add(from)
         if (f >= 1) this.fly = null
         this.dirty = true
       }
-      this.controls.autoRotate = this.motionOn && this.selected < 0 && !this.fly
+      // turning a flat map on its axis would only show its edge
+      this.controls.autoRotate = this.motionOn && this.selected < 0 && !this.fly && this.viewMode === '3d'
       this.controls.update()
 
       // at rest nothing changes, so nothing is drawn — this is what spares weak devices
@@ -488,7 +665,8 @@ export class Cloud {
 
       this.placed = []
       if (this.selected >= 0) this.placeLabel(this.selectedLabel, this.selected, true)
-      this.labelIds.forEach((id, k) => this.placeLabel(this.labelEls[k], id, false))
+      const shown = Math.min(this.t.labelCount, this.labelEls.length)
+      for (let k = 0; k < shown; k++) this.placeLabel(this.labelEls[k], this.byCitations[k], false)
 
       frames++
       if (now - fpsSince > 1000) {

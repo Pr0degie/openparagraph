@@ -97,10 +97,12 @@ ARCHITECTURE.md in the same change.**
 
 - TypeScript, **pnpm**, Vite. Strict mode on.
 - **One renderer: the spore cloud** (ADR 012) — plain Three.js, every law a
-  point in one `THREE.Points`, every reference a segment in one
-  `THREE.LineSegments`, drawn by the shaders in `web/src/shaders.ts`. One 3D
-  view. Transient visual state (selection, year filter) goes through per-vertex
-  attributes and uniforms — never rebuild geometry for it. Motion is a cheap
+  point in one `THREE.Points`, every reference a quad in one `THREE.Mesh`
+  (widened in screen space, because GL lines are one pixel wide), drawn by the
+  shaders in `web/src/shaders.ts`. One scene: the 2D / 2.5D / 3D views are
+  camera presets plus a depth uniform, never a second renderer. Transient visual state
+  (selection, year filter, the look sliders in `web/src/tuning.ts`) goes
+  through per-vertex attributes and uniforms — never rebuild geometry for it. Motion is a cheap
   drift in the vertex shader, not a physics simulation; when motion is off the
   page must not render frames at rest. Older renderers are archived under
   `web/archive/`.

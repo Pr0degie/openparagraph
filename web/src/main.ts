@@ -1,6 +1,7 @@
 import './style.css'
-import { Cloud, YEAR_MIN, type MotionMode } from './cloud'
+import { Cloud, YEAR_MIN, type MotionMode, type ViewMode } from './cloud'
 import { loadEdges, loadNodes, loadTaxonomy } from './data'
+import { buildTuningPanel } from './tuning'
 import type { GraphNode, MetaTaxonomy } from './types'
 
 // The nine main divisions of the Fundstellennachweis A, by group number.
@@ -64,13 +65,44 @@ async function main(): Promise<void> {
       li.append(dot, FNA_GROUPS[group] ?? entry.cluster)
       legend.appendChild(li)
     }
-    const button = el<HTMLButtonElement>('legendBtn')
-    button.hidden = false
-    button.onclick = () => {
-      legend.hidden = !legend.hidden
-      button.setAttribute('aria-expanded', String(!legend.hidden))
+    el('legendBtn').hidden = false
+  }
+
+  // ── look: sliders for everything that is a matter of taste ─────────────────
+  buildTuningPanel(el('tune'), (key, value) => cloud.tune(key, value))
+
+  // the legend and the sliders share the top right corner: one at a time
+  const corner: [string, string][] = [['legendBtn', 'legend'], ['tuneBtn', 'tune']]
+  for (const [buttonId, panelId] of corner) {
+    el(buttonId).onclick = () => {
+      for (const [otherButton, otherPanel] of corner) {
+        const open = otherPanel === panelId && el(panelId).hidden
+        el(otherPanel).hidden = !open
+        el(otherButton).setAttribute('aria-expanded', String(open))
+      }
     }
   }
+
+  // ── view: flat map, shallow slab or the full cloud ─────────────────────────
+  const VIEW_KEY = 'openparagraph.view'
+  const viewButtons = Array.from(el('views').querySelectorAll<HTMLButtonElement>('button'))
+  const setView = (mode: ViewMode, animate: boolean) => {
+    cloud.setView(mode, animate)
+    for (const button of viewButtons) button.setAttribute('aria-pressed', String(button.dataset.view === mode))
+    try {
+      localStorage.setItem(VIEW_KEY, mode)
+    } catch {
+      // a preference that cannot be stored is simply not remembered
+    }
+  }
+  for (const button of viewButtons) button.onclick = () => setView(button.dataset.view as ViewMode, true)
+  let storedView: string | null = null
+  try {
+    storedView = localStorage.getItem(VIEW_KEY)
+  } catch {
+    // storage blocked: start in 3D
+  }
+  if (storedView === '2d' || storedView === '2.5d') setView(storedView, false)
 
   // ── selection + info card ──────────────────────────────────────────────────
   const chips = (box: HTMLElement, heading: HTMLElement, list: number[]) => {
