@@ -82,7 +82,7 @@ ist ein Indiz, kein Beweis.
   Ersatzbestand 14.431. Stufe 02 schreibt jetzt `kurzue` und `amtabk` in
   `slug_table.json`, der Matcher nutzt beide.
 - **Zweiter Nachtrag vom selben Tag**, nach dem ersten vollen Lauf auf GII
-  (24.639 Kanten, GG 547, BGB 471 eingehend):
+  (GG 547, BGB 471 eingehend):
   - `name_variants` nahm von einem Titel mit Bindestrich nur den Teil davor.
     Beim Kurztitel „Bundesministerium der Verteidigung -
     Arbeitsschutzgesetzanwendungsverordnung" war das die Behörde: 254 falsche
@@ -95,7 +95,10 @@ ist ein Indiz, kein Beweis.
     in der Klammer am Titelende, gehört er dem einen („Einigungsvertrag",
     „Vereinsgesetz"): +218 Kanten. „Bundesbeamtengesetz" ausgeschrieben löst
     über die Fassungsregel der Abkürzungen ohnehin auf.
-  - Nicht eingebaut: „bei Jahres-Fassungen gewinnt die jüngste" für Namen
-    (56 Verweise). „Gleiche Abkürzung, verschiedene Jahre" trifft auch
-    jährliche Bekanntmachungen und Erlasse, und beim Parteiengesetz wäre die
-    jüngste das DDR-Gesetz.
+  - Auf Tobis Wunsch auch: teilen sich Fassungen *eines* Gesetzes einen Namen
+    (gleiche Abkürzung ohne Jahr, z. B. AEG 1951 / AEG 1994), meint er die
+    jüngste — wie die nackte Abkürzung schon: +55 Kanten. Ausgenommen sind
+    Bekanntmachungen und Erlasse, die jedes Jahr als neues Dokument unter
+    gleichem Titel erscheinen. Verschiedene Gesetze gleichen Namens
+    (Parteiengesetz 1967 / DDR 1990) bleiben ohne Verweis. Preis: wer die alte
+    Fassung zitiert, landet bei der neuen. Damit sind 24.694 Kanten im Graphen.

@@ -143,9 +143,11 @@ def test_year_versioned_abbreviation_without_year(index):
 def test_bare_abbreviation_means_newest_version(index):
     assert targets("§ 7 BBG", index) == ["bbg_2009"]
 
-def test_ambiguous_title_is_not_matched(index):
-    # two laws share the title "Bundesbeamtengesetz" — no guess
-    assert targets("nach dem Bundesbeamtengesetz", index) == []
+def test_title_shared_by_two_versions_means_the_newest(index):
+    # BBG (1953) and BBG 2009 are versions of one law: the title means the
+    # newest, like the bare abbreviation. (Laws that merely share a name stay
+    # unmatched — see the Parteiengesetz test below.)
+    assert targets("nach dem Bundesbeamtengesetz", index) == ["bbg_2009"]
 
 def test_abbreviation_is_case_sensitive(index):
     assert targets("das gg ist klein geschrieben", index) == []
@@ -342,3 +344,29 @@ def test_name_only_in_parentheticals_of_several_laws_stays_ambiguous():
         "b": {"jurabk": "FinVermStVtrG", "names": ["Gesetz zu dem Staatsvertrag (Finanzvermögen-Staatsvertrag)"]},
     })
     assert find_refs("nach dem Finanzvermögen-Staatsvertrag", idx) == []
+
+
+# ── versions of one law that share a name: the newest is meant ───────────────
+
+def test_newest_version_of_a_law_gets_the_shared_name():
+    # real case: both are titled "Allgemeines Eisenbahngesetz"
+    idx = build_index({
+        "aeg": {"jurabk": "AEG", "names": ["Allgemeines Eisenbahngesetz"], "year": 1951},
+        "aeg_1994": {"jurabk": "AEG 1994", "names": ["Allgemeines Eisenbahngesetz"]},
+    })
+    assert [s for s, _ in find_refs("nach § 5 des Allgemeinen Eisenbahngesetzes", idx)] == ["aeg_1994"]
+
+def test_yearly_announcements_are_not_versions_of_one_law():
+    title = "Bekanntmachung zur Fortschreibung der Höhe der Mindestvergütung nach dem Berufsbildungsgesetz"
+    idx = build_index({
+        "bek_2026": {"jurabk": "BBiMindVergFBek 2026", "names": [title]},
+        "bek_2027": {"jurabk": "BBiMindVergFBek 2027", "names": [title]},
+    })
+    assert find_refs("die " + title, idx) == []
+
+def test_same_year_versions_stay_ambiguous():
+    idx = build_index({
+        "a": {"jurabk": "XyzG", "names": ["Beispielverwaltungsgesetz"], "year": 2001},
+        "b": {"jurabk": "XyzG 2001", "names": ["Beispielverwaltungsgesetz"]},
+    })
+    assert find_refs("nach dem Beispielverwaltungsgesetz", idx) == []

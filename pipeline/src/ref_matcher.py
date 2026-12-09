@@ -222,6 +222,25 @@ class MatcherIndex:
         self.ambiguous = ambiguous
 
 
+# Announcements and decrees come as a new document every year or so under one
+# title ("Bekanntmachung zur Fortschreibung …", "Organisationserlass des
+# Bundeskanzlers"). They share an abbreviation like versions of a law do, but a
+# reference means one particular issue — the newest would be a guess.
+_PERIODIC_RE = re.compile(r"^bekanntmachung|erla(ss|ß)(es)?$", re.IGNORECASE)
+
+
+def _newest_version(
+    slugs: list[str], base_of: dict[str, str], year: dict[str, int], name: str
+) -> str | None:
+    """The newest of `slugs` if they are versions of one law, else None."""
+    if len({base_of[s] for s in slugs}) != 1:
+        return None
+    if any(_PERIODIC_RE.search(token) for token in _TOKEN_RE.findall(name)[:3]):
+        return None
+    newest = sorted(slugs, key=lambda s: (-year[s], s))
+    return newest[0] if year[newest[0]] > year[newest[1]] else None
+
+
 def build_index(laws: dict[str, dict]) -> MatcherIndex:
     """Build the matcher index from {slug: {"jurabk", "abbrs", "names", "year"}}.
 
@@ -235,16 +254,24 @@ def build_index(laws: dict[str, dict]) -> MatcherIndex:
     others only mention it in a trailing parenthetical, the name is that
     law's ("Einigungsvertrag" is the treaty, not the declaration annexed to
     it; "Vereinsgesetz" is the law, not its implementing regulation).
+
+    And where the laws sharing a name are versions of one law — same
+    abbreviation, different years, like "AEG" (1951) and "AEG 1994" — the name
+    means the newest, as a bare abbreviation already does. A reference to the
+    old version then lands on the new one; that is the accepted price.
     """
     abbr_claims: dict[tuple[str, ...], set[str]] = defaultdict(set)
     # key -> {slug: True if it is the law's own (short) title, False if only a parenthetical}
     name_claims: dict[tuple[str, ...], dict[str, bool]] = defaultdict(dict)
+    name_text: dict[tuple[str, ...], str] = {}
+    base_of: dict[str, str] = {}
     year: dict[str, int] = {}
 
     for slug, meta in laws.items():
         jurabk = (meta.get("jurabk") or "").strip()
         base, jur_year = split_year(jurabk) if jurabk else ("", 0)
         year[slug] = jur_year or int(meta.get("year") or 0)
+        base_of[slug] = base or slug
 
         extra = [a.strip() for a in meta.get("abbrs") or [] if a]
         for abbr in {jurabk, base, *extra, *(split_year(a)[0] for a in extra)}:
@@ -258,6 +285,7 @@ def build_index(laws: dict[str, dict]) -> MatcherIndex:
                 key = _name_key(name)
                 if key:
                     name_claims[key][slug] = name_claims[key].get(slug, False) or is_own
+                    name_text.setdefault(key, name)
 
     abbr_trie: Trie = {}
     name_trie: Trie = {}
@@ -288,6 +316,9 @@ def build_index(laws: dict[str, dict]) -> MatcherIndex:
             key_count += 1
         elif len(owners) == 1:
             _insert(name_trie, key, owners[0])
+            key_count += 1
+        elif newest := _newest_version(owners or list(claims), base_of, year, name_text[key]):
+            _insert(name_trie, key, newest)
             key_count += 1
         else:
             ambiguous += 1
