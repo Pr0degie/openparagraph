@@ -9,13 +9,14 @@
 ---
 
 ## Current stage
-**Sporen-Vision steht mit echten Daten** (ADR 011, 012, 013). Die Pipeline lief
+**Sporen-Vision steht mit echten Daten** (ADR 011–014). Die Pipeline lief
 unter Windows komplett durch; `/data` ist der neue Stand, auf `feat/spore-cloud`
 gepusht, `main` unberührt: 6.153 Gesetze, 24.694 Verweise, jedes Gesetz mit
 `in_degree`, `z` und Platz auf der flachen Karte (`fx`/`fy`). Das Frontend hat
 Regler für das Aussehen, drei Ansichten (2D / 2,5D / 3D) und die Darstellung
-Licht oder Kugel. Ein voller Lauf dauert 7:23 statt 21 min und ist
-reproduzierbar. Alles grün: pytest 258, `ruff check .`, `pnpm build`,
+Licht oder Kugel. Ein voller Lauf dauert rund 5:35 statt 21 min (7:23 gemessen,
+danach Embeddings auf der GPU: −1:49, noch nicht am Stück gemessen) und ist
+reproduzierbar. Alles grün: pytest 260, `ruff check .`, `pnpm build`,
 `pnpm lint`, `pnpm test`. Offen: Tobis Blick auf Desktop und Handy; danach
 entscheidet er, wann der Branch nach `main` geht. Stufe 5 (Zeitachse) ist als
 „Wachsen"-Regler angefangen, Versionen/Diffs sind offen.
@@ -143,7 +144,13 @@ einzubüßen?") — voller Lauf 7:23 statt 9:54 min, Daten Byte für Byte gleich
   73 s), Parsen/Tabelle/Klassifizieren 0:26. Einziger großer Hebel, der bleibt:
   Embeddings auf der GPU (RTX 4070 ist da, installiert ist CPU-PyTorch) —
   geschätzt 10–15 s statt 2:04, aber dann weichen Tobis Rechner und die CI in
-  den letzten Stellen ab. Tobi hat das noch nicht entschieden.
+  den letzten Stellen ab.
+- **Tobi danach: „mach Embeddings auf die Grafikkarte" (ADR 014).** Stufe 09
+  15 s statt 124 s; Windows installiert dafür PyTorch mit CUDA (~1,9 GB,
+  `[tool.uv.sources]`). GPU gegen CPU: Embeddings ±2,8·10⁻⁷, Nachbarschafts-
+  Kanten identisch, Karte im Mittel 0,03 Einheiten verschoben (höchstens 2,3
+  bei Radius ~240). Zwei GPU-Läufe sind bitgleich. `/data` ist jetzt der
+  GPU-Stand.
 
 **Frontend-Werkzeug:** `pnpm lint` (ESLint-Flat-Config) und `pnpm test`
 (Smoke-Test in installiertem Chrome/Edge, ~4 s) funktionieren jetzt; beide
@@ -309,9 +316,8 @@ Key decisions:
    switchen kann" — also erst auf sein Wort.
 3. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren),
    Gesetzestext in der Karte, oder die Zeitachse (Stufe 5).
-4. Kleine offene Entscheidungen bei Tobi: Embeddings auf die GPU (2 min
-   schneller, aber Rechner und CI weichen dann ab — ADR 013)? Sollen die 340
-   Münz-Bekanntmachungen drin bleiben?
+4. Kleine offene Entscheidung bei Tobi: sollen die 340 Münz-Bekanntmachungen
+   drin bleiben?
 
 ## Open questions / parked thoughts
 - Münz-Bekanntmachungen: 340 von 6.153 Knoten, 238 zitieren das MünzG, 234
