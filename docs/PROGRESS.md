@@ -11,7 +11,7 @@
 ## Current stage
 **Sporen-Vision steht mit echten Daten** (ADR 011 + 012). Die Pipeline lief unter
 Windows komplett durch, `/data` ist der neue Stand (auf `feat/spore-cloud`
-gepusht, `main` unberührt): 24.639 Verweise, jedes Gesetz mit `in_degree`, `z`
+gepusht, `main` unberührt): 24.694 Verweise, jedes Gesetz mit `in_degree`, `z`
 und Platz auf der flachen
 Karte (`fx`/`fy`). Das Frontend hat Regler für das Aussehen, drei Ansichten
 (2D / 2,5D / 3D) und die Darstellung Licht oder Kugel. Ein voller Lauf dauert
@@ -29,8 +29,8 @@ geprüft, Frontend um Regler und Ansichten erweitert.**
   von 6.153 Gesetzen haben einen Kurztitel, 2.903 ein `amtabk`.
 - Keine „unreadable"-Zeile in Stufe 07. `nodes.json`: 6.153 Knoten, alle mit
   `in_degree`, `z`, `fx` und `fy`.
-- Kanten: 24.677 im ersten Lauf, 24.423 nach dem Matcher-Fix, **24.639** mit
-  der Kurztitel-Regel (beides siehe unten). Eingehend: GG 547, BBiG 526,
+- Kanten: 24.677 im ersten Lauf, 24.423 nach dem Matcher-Fix, 24.639 mit der
+  Kurztitel-Regel, **24.694** mit der Fassungs-Regel (alles siehe unten). Eingehend: GG 547, BBiG 526,
   ÜblG 3 502 (Berlin-Klausel), BGB 471, ZPO 415, EinigVtr 200, AufenthG 146.
 - Stichprobe: 30 zufällige Kanten mit Fundstelle von Hand geprüft, 30 Ziele
   richtig. Ein Grenzfall: EnSiG zitiert die Rohrfernleitungsverordnung von 2002,
@@ -95,7 +95,7 @@ und `nodes.json` Byte für Byte gleich. (Gilt je Plattform; Linux-CI und
 Windows können sich in den letzten Stellen und damit in der Karte unterscheiden
 — nicht geprüft.)
 
-**Mehrdeutige Namen ausgewertet, Regel 1 eingebaut:** 93 Namen teilen sich
+**Mehrdeutige Namen ausgewertet, beide Regeln eingebaut:** 93 Namen teilen sich
 mehrere Gesetze, 17 davon werden zitiert, 399 Verweise fehlen dadurch.
 Einigungsvertrag 200, „Sozialgesetzbuch" ohne Buch 69, Allgemeines
 Eisenbahngesetz 39, Parteiengesetz 24, Organisationserlass 16, Vereinsgesetz 12,
@@ -108,11 +108,16 @@ Parteiengesetz wäre das das DDR-Gesetz von 1990. Das ausgeschriebene
 „Bundesbeamtengesetz" aus ADR 011 löst inzwischen auf.
 Tobi: Regel 1 ja. **Eingebaut:** +218 Kanten (EinigVtr 194, VereinsG 12,
 BEGSchlG 9, HeilprG 3), −2 (zwei Verordnungen zum BEG-Schlussgesetz zeigten
-fälschlich auf das BEG). Regel 2 ist **nicht** eingebaut — Tobis Antwort
-„1 ja passt" habe ich als Ja zu Regel 1 gelesen (meine Deutung); wer sie
-baut: „gleiche Abkürzung + verschiedene Jahre" trifft auch jährliche
-Bekanntmachungen und Erlasse (BKOrgErl, BBiMindVergFBek), die keine Fassungen
-eines Gesetzes sind.
+fälschlich auf das BEG). Danach Tobi: „Regel 2 auch einbauen". **Eingebaut:**
+teilen sich nur Gesetze mit derselben Abkürzung (ohne Jahr) einen Namen und ist
+eines strikt das jüngste, gewinnt es — außer der Name beginnt mit
+„Bekanntmachung" oder ist ein Erlass (jährliche Reihen wie BKOrgErl,
+BBiMindVergFBek sind keine Fassungen). +55 Kanten (AEG 1994 37, UmwStG 2006
+11, RheinSchPersEV 2023 3, vier einzelne), keine entfernt. Die Regel löst 15
+Namen auf; zwei davon sind streng genommen keine Fassungen, sondern zwei
+verschiedene Rechtsakte gleichen Titels (AusbBerAufhV 1972/2001,
+ZJDVtrÄndVtr 2018/2023) — beide werden derzeit von niemandem zitiert.
+Bekannter Preis: ein Verweis auf die alte Fassung landet bei der neuen.
 
 **Frontend (`746735f`, `2bc5190`):**
 - `web/src/tuning.ts`: 21 Regler (Lichter, Verbindungen, Raum, Bewegung, Namen,
@@ -269,8 +274,7 @@ Key decisions:
    und PR #1 schließen. Tobi am 09.12.: „braucht kein PR, ich bin solo", aber
    „vorerst auf den Branch pushen, mir gefällt, dass ich noch hin und her
    switchen kann" — also erst auf sein Wort.
-3. Falls gewünscht: Regel 2 für Jahres-Fassungen (56 Verweise, siehe oben).
-4. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren) oder
+3. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren) oder
    Gesetzestext in der Karte.
 
 ## Open questions / parked thoughts
@@ -287,9 +291,9 @@ Key decisions:
 - Sollen wirklich alle ~6.100 Gesetze rein? Rund 230 Münz-Bekanntmachungen bilden
   die zweitgrößte Traube (alle zitieren das MünzG). Tobi hat „alle" gesagt —
   nach dem ersten echten Lauf noch einmal anschauen.
-- Mehrdeutige Namen: nach der Kurztitel-Regel fehlen noch rund 180 Verweise
-  („Sozialgesetzbuch" ohne Buch 69, Allgemeines Eisenbahngesetz 39,
-  Parteiengesetz 24, Organisationserlass 16, …). Details oben und in ADR 011.
+- Mehrdeutige Namen: nach beiden Regeln fehlen noch rund 125 Verweise
+  („Sozialgesetzbuch" ohne Buch 69, Parteiengesetz 24, Organisationserlass 16,
+  …) — dort gibt es kein eindeutiges Ziel. Details oben und in ADR 011.
 - Verweise sind jetzt Gesetz → Gesetz ohne §-Nummer. Für klickbare Paragraphen im
   Volltext später am Treffer ergänzen.
 - `flexsearch` und `diff-match-patch` stehen noch in `web/package.json`, werden
