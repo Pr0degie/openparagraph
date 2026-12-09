@@ -54,9 +54,9 @@ ORPHAN_CLUSTER = "unclassified"
 # ---------------------------------------------------------------------------
 
 
-def hsl_to_hex(h: float, s: float, l: float) -> str:
+def hsl_to_hex(h: float, s: float, light: float) -> str:
     """Convert HSL (h°, s%, l%) to '#rrggbb'."""
-    r, g, b = colorsys.hls_to_rgb(h / 360.0, l / 100.0, s / 100.0)
+    r, g, b = colorsys.hls_to_rgb(h / 360.0, light / 100.0, s / 100.0)
     return "#{:02x}{:02x}{:02x}".format(round(r * 255), round(g * 255), round(b * 255))
 
 
@@ -80,7 +80,7 @@ def blend_hsl(
     hue = math.degrees(math.atan2(sin_h, cos_h)) % 360.0
 
     sat = sum(s * w for (_h, s, _l), w in colors_weights) / total
-    lig = sum(l * w for (_h, _s, l), w in colors_weights) / total
+    lig = sum(light * w for (_h, _s, light), w in colors_weights) / total
 
     return (hue, sat, lig)
 

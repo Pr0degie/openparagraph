@@ -13,7 +13,7 @@ from __future__ import annotations
 import html
 import re
 
-from src.gii_parser import Law, Norm
+from src.gii_parser import Law
 
 
 def norm_id(enbez: str | None, idx: int) -> str:

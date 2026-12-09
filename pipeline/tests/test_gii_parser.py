@@ -2,9 +2,8 @@
 
 from pathlib import Path
 
-import pytest
 
-from src.gii_parser import parse_law, Law, Norm
+from src.gii_parser import parse_law, Law
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

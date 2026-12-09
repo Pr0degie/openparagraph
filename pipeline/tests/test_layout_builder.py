@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 
 from src.layout_builder import build_nx_graph, pca_z, relax_3d, relax_flat, spore_diameter
 

@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 
 from src.orphan_neighbors import compute_soft_edges, orphan_indices
 

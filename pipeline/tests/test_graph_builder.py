@@ -1,6 +1,4 @@
-import math
 
-import pytest
 
 from src.graph_builder import build_graph, compute_size
 

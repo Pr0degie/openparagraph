@@ -1,4 +1,3 @@
-import pytest
 
 from src.embedder import texts_for_embedding
 

@@ -1,4 +1,3 @@
-import math
 
 import pytest
 
@@ -93,15 +92,15 @@ def test_blend_hsl_two_equal_weights():
     # H=0 and H=180, S=80, L=50 → expect H≈90 or 270 (both midpoints)
     # Actually 0° and 180° vectors cancel to (0,0), atan2(0,0)=0°
     # Let's use 0° and 90°
-    h, s, l = blend_hsl([((0, 80, 50), 1.0), ((90, 80, 50), 1.0)])
+    h, s, light = blend_hsl([((0, 80, 50), 1.0), ((90, 80, 50), 1.0)])
     assert abs(h - 45.0) < 1.0
     assert abs(s - 80.0) < 0.01
-    assert abs(l - 50.0) < 0.01
+    assert abs(light - 50.0) < 0.01
 
 
 def test_blend_hsl_circular_hue_wraparound():
     # 350° and 10° → midpoint should be 0° (not 180°)
-    h, s, l = blend_hsl([((350, 80, 50), 1.0), ((10, 80, 50), 1.0)])
+    h, _s, _light = blend_hsl([((350, 80, 50), 1.0), ((10, 80, 50), 1.0)])
     assert h < 20.0 or h > 340.0  # near 0°
 
 
