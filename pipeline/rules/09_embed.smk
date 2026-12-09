@@ -19,7 +19,7 @@ rule embed:
         from pathlib import Path
 
         sys.path.insert(0, str(Path(workflow.snakefile).parent))
-        from src.embedder import texts_for_embedding, embed
+        from src.embedder import embed, pick_device, texts_for_embedding
 
         _log = logging.getLogger("stage09")
 
@@ -28,7 +28,9 @@ rule embed:
 
         _log.info("Embedding %d laws with model %s", len(texts), config["embeddings"]["model"])
 
-        emb = embed(texts, model_name=config["embeddings"]["model"])
+        device = pick_device(config["embeddings"].get("device", "auto"))
+        _log.info("Computing on %s", device)
+        emb = embed(texts, model_name=config["embeddings"]["model"], device=device)
 
         np.save(output.embeddings, emb)
         _log.info("Saved embeddings shape %s to %s", emb.shape, output.embeddings)

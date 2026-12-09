@@ -101,7 +101,7 @@ artifacts; the frontend is a static bundle that fetches them.
 | Pipeline language | **Python 3.12** | Best ecosystem for XML, graphs, embeddings, ML |
 | Orchestration | **Snakemake** | Incremental re-runs (skip unchanged stages); standard in data/research OSS |
 | Reference parsing | **Own dictionary matcher** (`src/ref_matcher.py`) | The corpus is closed, so every target law is known by name. Matching those names (declension-tolerant) finds ~4× the references `legal-reference-extraction` + resolver did, in seconds, with no dependency. See ADR 011 |
-| Embeddings | **`sentence-transformers` / `distiluse-base-multilingual-cased-v2`** | CPU-runnable on ~6k docs in minutes; multilingual = no model swap when EU law arrives |
+| Embeddings | **`sentence-transformers` / `distiluse-base-multilingual-cased-v2`** | CPU-runnable on ~6k docs in minutes; multilingual = no model swap when EU law arrives. Uses a local NVIDIA GPU when there is one (15 s instead of 2 min); for that, Windows installs PyTorch's CUDA build (~1.9 GB) instead of PyPI's CPU-only wheel — see ADR 014 |
 | Layout | **`fa2_modified`** (pure-Python ForceAtlas2, Barnes-Hut + Cython) | Eliminates the Java/Gephi-Toolkit dependency entirely. Reproducible, Snakemake-native. |
 | Renderer | **Three.js, custom point shaders** ("spore cloud") | One 3D view: laws as glowing points, references as faint lines, two draw calls for the whole corpus so it runs on phones. Precomputed coords from the pipeline; motion is a shader drift, not physics. Replaced 3d-force-graph — see ADR 012 |
 | Diff engine | **diff-match-patch** | Tiny client-side lib; reconstructs versions from base + forward patches |

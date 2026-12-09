@@ -1,6 +1,6 @@
 # 013 — Pipeline-Läufe: Änderungen erkennen, gleiche Eingabe = gleiche Ausgabe
 
-**Status:** accepted
+**Status:** accepted — Punkt 4 (Embeddings auf der CPU) abgelöst durch 014
 **Date:** 2026-12-09
 
 ## Context

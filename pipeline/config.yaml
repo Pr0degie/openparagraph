@@ -11,6 +11,7 @@ sources:
 embeddings:
   model: "distiluse-base-multilingual-cased-v2"
   fields: ["title", "opening_text"]   # what gets embedded per law
+  device: "auto"   # GPU if there is one, else CPU; "cpu" forces the CPU (ADR 014)
 
 orphan_neighbors:
   k: 5
