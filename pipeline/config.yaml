@@ -34,7 +34,7 @@ layout:
   # 3D relaxation (ADR 012): starting from FA2 x/y + PCA z, a short spring
   # simulation spreads the dense core into a real 3D cloud. Coordinates are
   # rescaled to an RMS radius of `radius` first; distances are in that unit.
-  # Deterministic. Exact pairwise repulsion: a few minutes for ~6k laws.
+  # Deterministic. Exact pairwise repulsion: about two minutes for ~6k laws.
   relax_3d:
     enabled: true
     ticks: 300
