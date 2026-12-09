@@ -12,12 +12,14 @@ uniform float uDrift;      // drift amplitude in world units; 0 = at rest
 uniform float uYear;       // spores created after this year are hidden
 uniform float uPull;       // 0 = pipeline position, 1 = centre of the laws it is linked to
 uniform float uSpread;     // scales the whole cloud around its centre
-uniform float uDepth;      // 1 = full 3D, 0 = flat map (see setView in cloud.ts)
+uniform float uDepth;      // share of the z axis kept: 1 = full 3D, 0 = flat (setView in cloud.ts)
+uniform float uFlat;       // 0 = x/y of the 3D cloud, 1 = x/y of the pipeline's flat map
 uniform float uSaturation; // 1 = colours as the pipeline made them
 uniform float uFog;        // how fast light fades with distance from the camera; 0 = not at all
 
 attribute vec3 aStart;
 attribute vec3 aHome;      // centre of the linked laws (its own position if it has none)
+attribute vec4 aFlat;      // flat map: xy = position, zw = centre of the linked laws
 attribute float aSeed;
 attribute float aYear;
 attribute vec3 aColor;
@@ -29,19 +31,22 @@ vec3 drift(float s, float t) {
     + .5 * vec3(sin(t * .11 + s * 31.), sin(t * .13 + s * 47.), sin(t * .09 + s * 71.));
 }
 
-vec3 placeAt(vec3 start, vec3 rest, vec3 home, float seed) {
+vec3 placeAt(vec3 start, vec3 rest, vec3 home, vec4 onMap, float seed) {
   float e = clamp(uIntro * 1.5 - seed * .5, 0., 1.);
   e = e * e * (3. - 2. * e);
-  vec3 p = mix(rest, home, uPull) * uSpread;
+  vec3 p = mix(rest, home, uPull);
+  // 2D and 2.5D: the laws move to their place on the flat map, where they
+  // do not cover each other, and the depth is pressed (almost) flat
+  p.xy = mix(p.xy, mix(onMap.xy, onMap.zw, uPull), uFlat);
+  p *= uSpread;
   vec3 d = drift(seed, uTime) * uDrift;
-  // the 2D and 2.5D views are this same cloud, pressed flat along z
   p.z *= uDepth;
   d.z *= uDepth;
   return mix(start, p, e) + d;
 }
 
 vec3 place() {
-  return placeAt(aStart, position, aHome, aSeed);
+  return placeAt(aStart, position, aHome, aFlat, aSeed);
 }
 
 vec3 tint(vec3 c) {
@@ -80,12 +85,32 @@ void main() {
 export const POINT_FRAGMENT = /* glsl */ `
 uniform float uGlow;
 uniform float uHalo;
+uniform float uBall;   // 0 = glowing light, 1 = solid ball (setStyle in cloud.ts)
 varying vec3 vColor;
 varying float vLight;
 
+// A ball fills this share of the point's square — about what reads as the
+// body of the light, so switching styles does not change the apparent sizes.
+const float BALL = .55;
+
 void main() {
-  float d = length(gl_PointCoord - .5) * 2.;
+  vec2 q = vec2(gl_PointCoord.x, 1. - gl_PointCoord.y) * 2. - 1.;
+  float d = length(q);
   if (d > 1.) discard;
+  if (uBall > .5) {
+    // The disc read as a sphere seen head-on: its normal follows from where
+    // on the disc the pixel sits. One light from the upper left, a little
+    // fill light so the dark side keeps its colour.
+    float r = d / BALL;
+    if (r > 1.) discard;
+    vec3 n = vec3(q / BALL, sqrt(1. - r * r));
+    vec3 light = normalize(vec3(-.45, .55, .7));
+    float diffuse = max(dot(n, light), 0.);
+    float shine = pow(max(dot(n, normalize(light + vec3(0., 0., 1.))), 0.), 28.);
+    vec3 c = vColor * (.3 + .8 * diffuse) + shine * .35;
+    gl_FragColor = vec4(c * min(vLight, 1.15) * uGlow, 1. - smoothstep(.93, 1., r));
+    return;
+  }
   float core = smoothstep(.42, .12, d);
   float halo = exp(-d * d * 3.2) * .55 * uHalo;
   float a = (core * .6 + halo * .6) * (1. - smoothstep(.8, 1., d));
@@ -106,6 +131,7 @@ uniform vec2 uViewport;    // device pixels
 attribute vec3 aOther;       // the far end of this reference …
 attribute vec3 aOtherStart;
 attribute vec3 aOtherHome;
+attribute vec4 aOtherFlat;
 attribute float aOtherSeed;
 attribute float aSide;     // which edge of the quad: -1 / +1
 attribute float aLit;      // 1 on the edges of the selected spore
@@ -114,7 +140,7 @@ varying float vSide;
 
 void main() {
   vec4 a = modelViewMatrix * vec4(place(), 1.);
-  vec4 b = modelViewMatrix * vec4(placeAt(aOtherStart, aOther, aOtherHome, aOtherSeed), 1.);
+  vec4 b = modelViewMatrix * vec4(placeAt(aOtherStart, aOther, aOtherHome, aOtherFlat, aOtherSeed), 1.);
   float depth = -a.z;
   // An end behind the camera has no meaningful screen position: cut the
   // segment at the near plane first.

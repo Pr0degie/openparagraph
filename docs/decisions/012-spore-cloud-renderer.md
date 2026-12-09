@@ -95,8 +95,19 @@ Zwei Messungen haben die Lösung bestimmt:
   vorgesehen als Kamera-Voreinstellung, nicht als zweiter Renderer: `uDepth`
   drückt die z-Achse im Shader zusammen (0 / 0,3 / 1), `Cloud.setView` stellt
   die Kamera davor bzw. schräg dazu; in 2D verschiebt Ziehen die Karte, statt sie
-  zu drehen. Die flache Karte ist damit die x/y-Projektion der entspannten
-  Wolke, nicht die ursprüngliche FA2-Karte — die gibt die Pipeline nicht mehr
-  getrennt aus.
-- `relax_3d` rechnet die Abstoßung seit demselben Tag über Matrixprodukte statt
-  Paar für Paar: gleiche Formel, etwa ein Viertel der Zeit je Tick.
+  zu drehen.
+- **Die flache Karte ist ein eigenes Layout** (`relax_flat`, `fx`/`fy` je
+  Knoten). Erster Versuch war die plattgedrückte 3D-Wolke; darin verdeckten sich
+  die Lichter, weil sie nur die Tiefe auseinanderhielt. Stufe 12 entspannt
+  deshalb die FA2-Karte zusätzlich in der Ebene, mit einer Kollisionskraft in
+  der Größe, in der das Frontend ein Gesetz zeichnet (`spore_diameter` ↔
+  `1 + size * 0.65` in `cloud.ts` — die eine Stelle, an der Pipeline und
+  Frontend dieselbe Zahl kennen müssen). `uFlat` blendet zwischen beiden Lagen.
+- **Darstellung „Licht" oder „Kugel"** (Dropdown): dieselben Punkte, anderer
+  Fragment-Zweig und Material-Zustand — Kugeln sind deckend, schattiert und
+  mit Tiefentest, Lichter additiv.
+- **Stufe 12 von 14:19 auf rund 1:40 min:** FA2 500 statt 2.000 Iterationen
+  (gemessen: kein Qualitätsgewinn darüber), und der Simulationskern rechnet die
+  Abstoßung in Blöcken von 64 Zeilen auf bis zu 8 Threads (0,055 statt 1,4 s je
+  Tick). Blöcke lesen nur und schreiben je eigene Zeilen, das Ergebnis hängt
+  nicht von der Thread-Zahl ab.

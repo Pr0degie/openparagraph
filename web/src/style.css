@@ -49,6 +49,7 @@ button, input { font: inherit; color: inherit; }
 #hits b { font-weight: 500; color: var(--accent); }
 #hits small { display: block; font: 400 13px/1.25 var(--serif); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill { height: 40px; padding: 0 14px; border-radius: 20px; cursor: pointer; white-space: nowrap; }
+select.pill { padding: 0 10px; }
 #views { display: flex; align-items: center; gap: 2px; padding: 0 4px; cursor: default; }
 #views button { height: 30px; padding: 0 10px; border: 0; border-radius: 15px; background: none; color: var(--muted); cursor: pointer; }
 #views button[aria-pressed='true'] { background: rgba(240, 217, 160, 0.16); color: var(--accent); }

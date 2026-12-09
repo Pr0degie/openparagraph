@@ -16,10 +16,12 @@ const AUTO_MIN_FPS = 28 // below this, "auto" motion switches the drift off
 const BASE_FOV = 55 // spore sizes are tuned for this field of view
 
 export type MotionMode = 'auto' | 'on' | 'off'
+export type SporeStyle = 'light' | 'ball'
 
 /** Three ways to look at the one cloud — camera presets, not separate renderers. */
 export type ViewMode = '2d' | '2.5d' | '3d'
 const VIEW_DEPTH: Record<ViewMode, number> = { '2d': 0, '2.5d': 0.3, '3d': 1 } // share of the z axis kept
+const HOME_DISTANCE = 340 // camera distance that frames the 3D cloud
 const VIEW_TILT = 0.75 // radians the 2.5D camera is tipped back from straight-on
 const VIEW_MS = 900
 
@@ -85,16 +87,22 @@ export class Cloud {
     uSpread: { value: this.t.spread },
     uFog: { value: this.t.fog },
     uDepth: { value: 1 },
+    uFlat: { value: 0 },
+    uBall: { value: 0 },
   }
 
   private readonly pos: Float32Array
   private readonly home: Float32Array // centre of each spore's linked laws
+  private readonly flat: Float32Array // per spore: flat-map x, y and the same for its linked laws' centre
+  private flatRadius = CLOUD_RADIUS // how far the flat map reaches from its centre
+  private frameDistance = HOME_DISTANCE // camera distance that frames the current view
   private readonly seed: Float32Array
   private readonly size: Float32Array
   private readonly year: Float32Array
   private readonly dim: Float32Array
   private readonly lit: Float32Array
   private readonly edgePairs: Uint32Array
+  private readonly pointMaterial: THREE.ShaderMaterial
   private readonly pointGeo: THREE.BufferGeometry
   private readonly lineGeo: THREE.BufferGeometry
 
@@ -112,7 +120,7 @@ export class Cloud {
   private autoVerdict: boolean | null = null
   private readonly reducedMotion: boolean
   private viewMode: ViewMode = '3d'
-  private flatten: null | { t0: number; from: number; to: number; ms: number } = null
+  private flatten: null | { t0: number; ms: number; depth: [number, number]; flat: [number, number] } = null
   private fly: null | {
     t0: number
     ms: number
@@ -190,6 +198,37 @@ export class Cloud {
       for (let a = 0; a < 3; a++) home[i * 3 + a] /= linked
     })
 
+    // ── flat map for the 2D and 2.5D views ───────────────────────────────────
+    // The pipeline delivers it in world units (a law of size s is 1 + 0.65·s
+    // wide, see spore_diameter in layout_builder.py), spaced so the lights do
+    // not cover each other: centre it, do not rescale it. Older data has no
+    // flat map; the cloud's own x/y stands in.
+    const flat = (this.flat = new Float32Array(n * 4))
+    const hasFlat = nodes.every((node) => node.fx !== undefined && node.fy !== undefined)
+    let fcx = 0, fcy = 0
+    if (hasFlat) {
+      nodes.forEach((node, i) => {
+        const w = 1 + this.spores[i].citedBy.length
+        fcx += node.fx! * w; fcy += node.fy! * w
+      })
+      fcx /= wSum || 1; fcy /= wSum || 1
+    }
+    let reach2 = 0
+    nodes.forEach((node, i) => {
+      flat[i * 4] = hasFlat ? node.fx! - fcx : pos[i * 3]
+      flat[i * 4 + 1] = hasFlat ? node.fy! - fcy : pos[i * 3 + 1]
+      reach2 = Math.max(reach2, flat[i * 4] ** 2 + flat[i * 4 + 1] ** 2)
+    })
+    this.flatRadius = Math.sqrt(reach2) || CLOUD_RADIUS
+    this.spores.forEach((spore, i) => {
+      const linked = spore.cites.length + spore.citedBy.length
+      let hx = linked ? 0 : flat[i * 4], hy = linked ? 0 : flat[i * 4 + 1]
+      for (const j of spore.cites) { hx += flat[j * 4]; hy += flat[j * 4 + 1] }
+      for (const j of spore.citedBy) { hx += flat[j * 4]; hy += flat[j * 4 + 1] }
+      flat[i * 4 + 2] = hx / (linked || 1)
+      flat[i * 4 + 3] = hy / (linked || 1)
+    })
+
     // ── per-spore attributes ─────────────────────────────────────────────────
     const start = new Float32Array(n * 3)
     const color = new Float32Array(n * 3)
@@ -219,6 +258,8 @@ export class Cloud {
     const lOther = new Float32Array(m * 12)
     const lOtherStart = new Float32Array(m * 12)
     const lOtherHome = new Float32Array(m * 12)
+    const lFlat = new Float32Array(m * 16)
+    const lOtherFlat = new Float32Array(m * 16)
     const lColor = new Float32Array(m * 12)
     const lSeed = new Float32Array(m * 4)
     const lOtherSeed = new Float32Array(m * 4)
@@ -239,6 +280,8 @@ export class Cloud {
         lOther.set(xyz(pos, other), vertex * 3)
         lOtherStart.set(xyz(start, other), vertex * 3)
         lOtherHome.set(xyz(home, other), vertex * 3)
+        lFlat.set(flat.subarray(own * 4, own * 4 + 4), vertex * 4)
+        lOtherFlat.set(flat.subarray(other * 4, other * 4 + 4), vertex * 4)
         lColor.set(xyz(color, own), vertex * 3)
         lSeed[vertex] = this.seed[own]
         lOtherSeed[vertex] = this.seed[other]
@@ -272,18 +315,22 @@ export class Cloud {
       })
 
     this.pointGeo = geometry({
-      position: [pos, 3], aStart: [start, 3], aHome: [home, 3], aSeed: [this.seed, 1],
+      position: [pos, 3], aStart: [start, 3], aHome: [home, 3], aFlat: [flat, 4], aSeed: [this.seed, 1],
       aSize: [this.size, 1], aColor: [color, 3], aYear: [this.year, 1], aDim: [this.dim, 1],
     })
     this.lineGeo = geometry({
       position: [lPos, 3], aStart: [lStart, 3], aHome: [lHome, 3], aSeed: [lSeed, 1],
       aOther: [lOther, 3], aOtherStart: [lOtherStart, 3], aOtherHome: [lOtherHome, 3],
+      aFlat: [lFlat, 4], aOtherFlat: [lOtherFlat, 4],
       aOtherSeed: [lOtherSeed, 1], aSide: [lSide, 1],
       aColor: [lColor, 3], aYear: [lYear, 1], aLit: [this.lit, 1],
     })
     this.lineGeo.setIndex(new THREE.BufferAttribute(lIndex, 1))
-    this.scene.add(new THREE.Mesh(this.lineGeo, material(LINE_VERTEX, LINE_FRAGMENT)))
-    this.scene.add(new THREE.Points(this.pointGeo, material(POINT_VERTEX, POINT_FRAGMENT)))
+    const lines = new THREE.Mesh(this.lineGeo, material(LINE_VERTEX, LINE_FRAGMENT))
+    this.pointMaterial = material(POINT_VERTEX, POINT_FRAGMENT)
+    const points = new THREE.Points(this.pointGeo, this.pointMaterial)
+    points.renderOrder = 1 // always after the lines, so solid balls sit on top of them
+    this.scene.add(lines, points)
 
     // ── renderer, camera, controls ───────────────────────────────────────────
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
@@ -295,7 +342,7 @@ export class Cloud {
     this.controls.rotateSpeed = 0.5
     this.controls.zoomSpeed = 0.7
     this.controls.minDistance = 6
-    this.controls.maxDistance = 800
+    this.controls.maxDistance = 2400 // the flat map on a narrow screen needs the room
     this.controls.autoRotateSpeed = 0.35
     this.controls.addEventListener('change', () => (this.dirty = true))
 
@@ -374,12 +421,25 @@ export class Cloud {
     return this.motionMode
   }
 
+  /** Light: additive glow, everything shines through. Ball: solid shaded
+   *  spheres that hide what is behind them — same points, other material state. */
+  setStyle(style: SporeStyle): void {
+    const ball = style === 'ball'
+    this.uniforms.uBall.value = ball ? 1 : 0
+    this.pointMaterial.blending = ball ? THREE.NormalBlending : THREE.AdditiveBlending
+    this.pointMaterial.depthTest = ball
+    this.pointMaterial.depthWrite = ball
+    this.pointMaterial.needsUpdate = true
+    this.dirty = true
+  }
+
   get view(): ViewMode {
     return this.viewMode
   }
 
-  /** 2D: a flat map seen head-on, drag moves it. 2.5D: a shallow slab seen at an
-   *  angle. 3D: the full cloud. The depth is squeezed in the shader (`uDepth`). */
+  /** 2D: the pipeline's flat map seen head-on, drag moves it. 2.5D: the same map
+   *  with a little depth, seen at an angle. 3D: the full cloud. The shader blends
+   *  between the two layouts (`uFlat`) and squeezes the depth (`uDepth`). */
   setView(mode: ViewMode, animate = true): void {
     this.viewMode = mode
     const flat = mode === '2d'
@@ -387,20 +447,34 @@ export class Cloud {
     this.controls.mouseButtons.LEFT = flat ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
     this.controls.touches.ONE = flat ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE
     const ms = animate && !this.reducedMotion ? VIEW_MS : 0
-    this.flatten = { t0: performance.now(), from: this.uniforms.uDepth.value, to: VIEW_DEPTH[mode], ms }
-    if (mode !== '3d') {
-      // the map lies in the x/y plane: look at it along z, tipped back for 2.5D
-      const target = this.controls.target
-      const distance = this.camera.position.distanceTo(target)
+    this.flatten = {
+      t0: performance.now(),
+      ms,
+      depth: [this.uniforms.uDepth.value, VIEW_DEPTH[mode]],
+      flat: [this.uniforms.uFlat.value, mode === '3d' ? 0 : 1],
+    }
+    const target = this.controls.target
+    let toCam: THREE.Vector3
+    if (mode === '3d') {
+      // keep the viewing direction, come back to the distance that frames the cloud
+      this.frameDistance = HOME_DISTANCE
+      toCam = this.camera.position.clone().sub(target).setLength(HOME_DISTANCE).add(target)
+    } else {
+      // the map lies in the x/y plane: look at it along z, tipped back for 2.5D,
+      // from far enough away that all of it fits the shorter side of the screen
+      const halfTan = Math.tan((this.t.fov * Math.PI) / 360) * Math.min(1, this.width / this.height)
+      const distance = (this.flatRadius * this.t.spread * 1.08) / halfTan
       const tilt = flat ? 0 : VIEW_TILT
-      this.fly = {
-        t0: performance.now(),
-        ms,
-        fromTarget: target.clone(),
-        toTarget: target.clone(),
-        fromCam: this.camera.position.clone(),
-        toCam: target.clone().add(new THREE.Vector3(0, -Math.sin(tilt) * distance, Math.cos(tilt) * distance)),
-      }
+      this.frameDistance = distance
+      toCam = new THREE.Vector3(0, -Math.sin(tilt) * distance, Math.cos(tilt) * distance)
+    }
+    this.fly = {
+      t0: performance.now(),
+      ms,
+      fromTarget: target.clone(),
+      toTarget: mode === '3d' ? target.clone() : new THREE.Vector3(),
+      fromCam: this.camera.position.clone(),
+      toCam,
     }
     this.dirty = true
   }
@@ -463,9 +537,14 @@ export class Cloud {
   private restPosition(i: number, out: THREE.Vector3): THREE.Vector3 {
     const pull = this.t.pull
     const spread = this.t.spread
+    const flat = this.uniforms.uFlat.value
+    const x = this.pos[i * 3] + (this.home[i * 3] - this.pos[i * 3]) * pull
+    const y = this.pos[i * 3 + 1] + (this.home[i * 3 + 1] - this.pos[i * 3 + 1]) * pull
+    const fx = this.flat[i * 4] + (this.flat[i * 4 + 2] - this.flat[i * 4]) * pull
+    const fy = this.flat[i * 4 + 1] + (this.flat[i * 4 + 3] - this.flat[i * 4 + 1]) * pull
     return out.set(
-      (this.pos[i * 3] + (this.home[i * 3] - this.pos[i * 3]) * pull) * spread,
-      (this.pos[i * 3 + 1] + (this.home[i * 3 + 1] - this.pos[i * 3 + 1]) * pull) * spread,
+      (x + (fx - x) * flat) * spread,
+      (y + (fy - y) * flat) * spread,
       (this.pos[i * 3 + 2] + (this.home[i * 3 + 2] - this.pos[i * 3 + 2]) * pull) * spread * this.uniforms.uDepth.value,
     )
   }
@@ -583,8 +662,10 @@ export class Cloud {
       return
     }
     const dimmed = this.selected >= 0 && this.dim[index] < 1
-    // full strength up to half the range, gone at the full range
-    const near = Math.max(0, Math.min(1, (this.t.labelRange - distance) / (this.t.labelRange / 2)))
+    // full strength up to half the range, gone at the full range; the range
+    // grows with the view, because the flat map is seen from further away
+    const range = this.t.labelRange * (this.frameDistance / HOME_DISTANCE)
+    const near = Math.max(0, Math.min(1, (range - distance) / (range / 2)))
     const opacity = force ? 1 : near * this.t.labelOpacity * (dimmed ? 0.15 : 1)
     const em = this.t.labelSize / 11 // the estimates below were made for 11px type
     const x = (p.x * 0.5 + 0.5) * this.width + 8
@@ -635,7 +716,9 @@ export class Cloud {
       if (this.flatten) {
         const f = this.flatten.ms ? Math.min(1, (now - this.flatten.t0) / this.flatten.ms) : 1
         const ease = f * f * (3 - 2 * f)
-        this.uniforms.uDepth.value = this.flatten.from + (this.flatten.to - this.flatten.from) * ease
+        const { depth, flat } = this.flatten
+        this.uniforms.uDepth.value = depth[0] + (depth[1] - depth[0]) * ease
+        this.uniforms.uFlat.value = flat[0] + (flat[1] - flat[0]) * ease
         if (f >= 1) this.flatten = null
         this.dirty = true
       }

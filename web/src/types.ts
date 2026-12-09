@@ -16,6 +16,8 @@ export interface GraphNode {
   x: number
   y: number
   z?: number // optional semantic depth (pipeline 3D layout); absent in 2D-only data
+  fx?: number // flat map for the 2D view, in world units (pipeline relax_flat);
+  fy?: number // absent in data built before it existed
   color: string
   size: number
   degree: number

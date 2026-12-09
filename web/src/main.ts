@@ -1,5 +1,5 @@
 import './style.css'
-import { Cloud, YEAR_MIN, type MotionMode, type ViewMode } from './cloud'
+import { Cloud, YEAR_MIN, type MotionMode, type SporeStyle, type ViewMode } from './cloud'
 import { loadEdges, loadNodes, loadTaxonomy } from './data'
 import { buildTuningPanel } from './tuning'
 import type { GraphNode, MetaTaxonomy } from './types'
@@ -103,6 +103,26 @@ async function main(): Promise<void> {
     // storage blocked: start in 3D
   }
   if (storedView === '2d' || storedView === '2.5d') setView(storedView, false)
+
+  // ── style: glowing lights or solid balls ───────────────────────────────────
+  const LOOK_KEY = 'openparagraph.look'
+  const look = el<HTMLSelectElement>('look')
+  look.onchange = () => {
+    cloud.setStyle(look.value as SporeStyle)
+    try {
+      localStorage.setItem(LOOK_KEY, look.value)
+    } catch {
+      // not remembered, nothing else
+    }
+  }
+  try {
+    if (localStorage.getItem(LOOK_KEY) === 'ball') {
+      look.value = 'ball'
+      cloud.setStyle('ball')
+    }
+  } catch {
+    // storage blocked: start with lights
+  }
 
   // ── selection + info card ──────────────────────────────────────────────────
   const chips = (box: HTMLElement, heading: HTMLElement, list: number[]) => {
