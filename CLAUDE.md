@@ -73,7 +73,7 @@ ARCHITECTURE.md in the same change.**
 
 ```
 /pipeline   Python + Snakemake. Stages 01–17 (see ARCHITECTURE.md §9).
-/web        Vite + TS + Three.js (3d-force-graph) frontend.
+/web        Vite + TS + Three.js frontend (spore cloud, ADR 012).
 /data       Generated artifacts. NOT hand-edited. Output of the pipeline.
 /docs       Spike decision notes, ADRs.
 ```
@@ -86,19 +86,23 @@ ARCHITECTURE.md in the same change.**
   layout seed lives in config so re-runs reproduce coordinates).
 - Use **lxml** for XML. The GII source XML is dirty (style markup, not pure
   semantics) — handle malformed input gracefully, log, continue.
-- References: always go through `legal-reference-extraction`; do not hand-roll
-  regex parsing of `§` citations.
+- References: go through `src/ref_matcher.py` (ADR 011) — it looks up the known
+  law names and abbreviations in the text. Do not add a second extraction path
+  and do not bring back `legal-reference-extraction`.
 - Heavy stages (download, embed, layout) must cache so editing a downstream stage
   doesn't re-run them. Trust Snakemake's input/output declarations to do this.
 
 ## Frontend conventions (`/web`)
 
 - TypeScript, **pnpm**, Vite. Strict mode on.
-- **One renderer: Three.js via `3d-force-graph`** (ADR 009) for all three views
-  (2D / 2.5D / 3D), switched by URL hash. Drive search-highlight and hover via
-  the node color/size/opacity **accessor functions** (recompute over a reactive
-  highlight set) — do not mutate the graph for transient visual state. The old
-  sigma.js renderer is archived under `web/archive/sigma-2d/`.
+- **One renderer: the spore cloud** (ADR 012) — plain Three.js, every law a
+  point in one `THREE.Points`, every reference a segment in one
+  `THREE.LineSegments`, drawn by the shaders in `web/src/shaders.ts`. One 3D
+  view. Transient visual state (selection, year filter) goes through per-vertex
+  attributes and uniforms — never rebuild geometry for it. Motion is a cheap
+  drift in the vertex shader, not a physics simulation; when motion is off the
+  page must not render frames at rest. Older renderers are archived under
+  `web/archive/`.
 - **No `localStorage`/`sessionStorage`** assumptions for core data; the data is
   fetched static JSON. (Browser storage is fine for user prefs like theme.)
 - Keep all colors and sizing driven by the data (`color`, `size` on nodes) — the

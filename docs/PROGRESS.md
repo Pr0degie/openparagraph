@@ -9,12 +9,45 @@
 ---
 
 ## Current stage
-**Stufe 4 — Interaction & detail view** — core features shipped (tooltip,
-detail panel, search+highlight, fly-to, smooth controls, node labels).
-Node-size proportions and colour/contrast tuning are still open (deferred to
-next session if the user wants further tweaks).
+**Neuausrichtung auf die Sporen-Vision** (ADR 011 + 012) — Verweis-Erkennung neu,
+Frontend ist die 3D-Sporenwolke, Layout wird in 3D entspannt. Code steht und ist
+getestet; **`/data` ist noch der alte Stand** — das Zielbild gibt es erst nach
+einem vollen Pipeline-Lauf. Stufe 5 (Zeitachse) ist als „Wachsen"-Regler
+angefangen, Versionen/Diffs sind offen.
 
 ## Last session
+2026-12-09. **Vision geklärt, Verweise repariert, Sporenwolke gebaut.**
+
+Ausgangspunkt: Review des Repos gegen Tobis ursprüngliche Idee (Sporen, die
+treiben, mit Verweisen wachsen, sich anziehen und thematisch sortieren). Befund:
+die Karte stand, aber statisch, und nur 5.994 echte Kanten (BGB 21×, GG 0×
+zitiert).
+
+- **Verweise (ADR 011):** neues `pipeline/src/ref_matcher.py` sucht die Namen und
+  Abkürzungen aller bekannten Gesetze im Text. Stufen 07/08 neu verdrahtet;
+  `ref_extractor.py`, `ref_resolver.py`, refex und pebble sind raus. 45 Tests.
+- **Layout (ADR 012):** `relax_3d` in `layout_builder.py` + `layout.relax_3d` in
+  der Config; Stufe 12 ruft es nach FA2 + PCA-z auf.
+- **Graph (ADR 012):** `in_degree` neu, `size = f(in_degree)`, Grade zählen nur
+  explizite Verweise.
+- **Frontend (ADR 012):** `web/src/cloud.ts`, `shaders.ts`, `main.ts`, `style.css`
+  neu. Alter Code nach `web/archive/force-graph-3d/`, `3d-force-graph` entfernt.
+
+**Was geprüft ist — und was nicht:**
+- pytest: 213 grün. `pnpm build` (tsc strict) sauber.
+- Regeln 07 + 08 liefen echt durch Snakemake auf dem vollen Bestand, aber mit
+  Texten aus `kmein/gesetze` als Ersatz für `build/laws_parsed` (GII war aus der
+  Arbeitsumgebung nicht erreichbar): 24.213 Kanten, BGB 476×, GG 590×.
+- Regeln 11–13 liefen durch Snakemake auf einem 400-Gesetze-Ausschnitt mit
+  Ersatz-Eingaben (Zufalls-Embeddings).
+- `relax_3d` auf dem vollen Graphen: 300 Ticks ≈ 6 min, Ergebnis im Frontend
+  angeschaut (headless, Handy-Viewport).
+- **Nicht gelaufen:** die Pipeline Ende-zu-Ende gegen GII (Stufen 01–06, 09, 10,
+  15) und das Frontend auf einem echten Gerät.
+- `pipeline/uv.lock` ist nicht aktualisiert (enthält noch refex + pebble) — der
+  nächste `uv sync` zieht es nach.
+
+## Last session (Stufe 4)
 2026-05-31. **Stufe 4 — Interaction & detail view (commit `67ea97e`).**
 
 New files: `web/src/ui.ts` (tooltip, detail panel, search box, banner).
@@ -105,14 +138,29 @@ Key decisions:
   Orphans with no resolvable neighbours get neutral slate (#ORPHAN_HSL).
 
 ## Next concrete step
-1. Open `http://<wsl-ip>:5173` (pnpm dev from web/), eyeball all three modes.
-   Tune `NODE_R`, `dampingFactor`, `zoomSpeed` in `main.ts` if feel is off.
-2. Optional UI tweaks the user may still want: node-size proportions (range
-   in data unknown — check min/max `size` in nodes.json), colour/contrast pass,
-   edge width proportional to weight.
-3. Stufe 5 — Time axis & versions (macro slider via `ausfertigung-datum` / `repealed_at`).
+1. Pipeline einmal voll laufen lassen (`cd pipeline && uv sync && snakemake
+   --cores 4 bundle`, oder den `data-refresh`-Workflow manuell starten). Danach
+   prüfen: Kantenzahl in der Größenordnung 20–25k, BGB/GG mit mehreren hundert
+   eingehenden Verweisen, `in_degree` in `nodes.json`.
+2. `pnpm dev` in `web/`, Wolke mit den neuen Daten auf Desktop **und** Handy
+   ansehen. Steht „Bewegung: Auto (an)"? Fühlt sich das Treiben richtig an?
+3. Cluster-Schlüssel in `color_builder.py` korrigieren (siehe ADR 012).
+4. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren) oder
+   Gesetzestext in der Karte.
 
 ## Open questions / parked thoughts
+- Sollen wirklich alle ~6.100 Gesetze rein? Rund 230 Münz-Bekanntmachungen bilden
+  die zweitgrößte Traube (alle zitieren das MünzG). Tobi hat „alle" gesagt —
+  nach dem ersten echten Lauf noch einmal anschauen.
+- Mehrdeutige Namen („Einigungsvertrag", „Bundesbeamtengesetz" ausgeschrieben)
+  fehlen als Verweise (ADR 011). Idee: bei Jahres-Fassungen desselben Gesetzes
+  die jüngste nehmen, wie schon bei den Abkürzungen.
+- Verweise sind jetzt Gesetz → Gesetz ohne §-Nummer. Für klickbare Paragraphen im
+  Volltext später am Treffer ergänzen.
+- `flexsearch` und `diff-match-patch` stehen noch in `web/package.json`, werden
+  aber nicht benutzt.
+- Zeit-Idee laut Tobi: erst nur das Wachsen nach Entstehungsjahr (gebaut),
+  Zeitregler mit Textvergleichen später.
 - DONE: Stage 15 `search_index` already emits `search-index.json`; frontend
   search now works via simple substring match (fast enough, ~3 ms). FlexSearch
   import is in deps but not used — could swap in later for fuzzy/prefix search.

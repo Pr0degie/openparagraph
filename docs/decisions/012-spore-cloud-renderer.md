@@ -1,0 +1,81 @@
+# 012 — Sporenwolke: eigener Punkt-Renderer, echtes 3D-Layout, Größe nach Zitaten
+
+**Status:** accepted
+**Date:** 2026-12-09
+
+## Context
+
+Die ursprüngliche Idee des Projekts: Gesetze als Pilzsporen, die umhertreiben,
+mit der Zahl ihrer Verweise wachsen, sich gegenseitig anziehen und sich dadurch
+von selbst thematisch sortieren. Der Stand nach ADR 009/010 war davon weit weg:
+drei Ansichten (2D / 2.5D / 3D) auf `3d-force-graph`, pro Gesetz eine
+Mesh-Gruppe aus Kugel + Outline + Label, Physik aus, nichts bewegt sich.
+
+Festgelegt mit Tobi: **ein** echter 3D-Raum, alle ~6.100 Gesetze, dauerhaft in
+Bewegung wo das Gerät es hergibt, überall lauffähig (auch Handy), Antippen zeigt
+Verbindungen + Kurzinfo, Zeitachse zunächst nur als „Wachsen".
+
+Zwei Messungen haben die Lösung bestimmt:
+
+- Volle Live-Physik (d3-force-3d, 6k Knoten, 30k Kanten) kostet ~85 ms pro Tick
+  auf der CPU — ~12 fps, auf dem Handy weniger. Dauerhafte echte Physik für alle
+  Sporen ginge nur als GPU-Simulation.
+- Das FA2-Layout mit PCA-z ist in 3D eine Scheibe mit so dichtem Kern, dass er
+  als weißer Fleck rendert.
+
+## Decision
+
+1. **Renderer:** reines Three.js. Alle Gesetze sind *ein* `THREE.Points`, alle
+   expliziten Verweise *ein* `THREE.LineSegments`, gezeichnet von eigenen
+   Shadern (`web/src/shaders.ts`) — zwei Draw Calls für den ganzen Bestand.
+   `3d-force-graph` entfällt, die Ansichten 2D/2.5D entfallen.
+2. **Bewegung ist ein Treiben, keine Physik:** jede Spore schwingt im
+   Vertex-Shader um ihren festen Platz; Linien nutzen dieselbe Funktion und
+   bleiben an ihren Sporen. Beim Laden fliegen die Sporen von außen an ihren
+   Platz. „Auto" misst nach dem Einflug die Bildrate und schaltet das Treiben
+   unter 28 fps (und bei `prefers-reduced-motion`) ab; in Ruhe wird kein Frame
+   gerendert.
+3. **Zustand über Attribute/Uniforms:** Auswahl (`aDim`, `aLit`), Jahr
+   (`uYear`). Geometrie wird dafür nie neu gebaut.
+4. **3D-Layout in der Pipeline:** Stufe 12 entspannt FA2-x/y + PCA-z mit einer
+   kurzen, deterministischen Federsimulation in drei Achsen (`relax_3d`,
+   `layout.relax_3d` in der Config). Positionen bleiben Sache der Pipeline.
+5. **Größe = f(in_degree):** eine Spore wächst mit der Zahl der Gesetze, die
+   sie zitieren. Grade zählen nur noch explizite Verweise; Soft-Kanten sind
+   reine Layout-Hilfe.
+
+## Alternatives considered
+
+- **Bei 3d-force-graph bleiben und die Physik einschalten** — verworfen: ~12 fps
+  auf dem Desktop, und 6.000 Mesh-Gruppen sind auf dem Handy zu schwer.
+- **cosmos.gl (GPU-Simulation)** — verworfen: nur 2D.
+- **Eigene GPU-Physik (Transform Feedback / WebGPU)** — vertagt: der richtige
+  Weg zu „Sporen reagieren aufeinander", aber ein eigenes Projekt. Das Treiben
+  liefert den lebendigen Eindruck heute und auf jedem Gerät.
+- **3D-Layout im Browser rechnen** — verworfen: 300 Ticks × 85 ms beim Laden,
+  und Layout gehört in die Pipeline (Determinismus).
+- **Barnes-Hut statt exakter Abstoßung in `relax_3d`** — vertagt: bei ~6k
+  Gesetzen dauert die exakte Variante Minuten in einem Lauf, der ohnehin
+  Stunden braucht, und ist ohne Näherung reproduzierbar.
+- **Größe nach Gesamtgrad (ein + aus)** — verworfen: Sammelgesetze, die viel
+  zitieren, würden so groß wie die Gesetze, auf die alle verweisen.
+
+## Consequences
+
+- Löst ADR 009 und 010 ab. Der alte Code liegt unter
+  `web/archive/force-graph-3d/`.
+- Kein Ansichts-Umschalter mehr; die „vertraute flache Karte" gibt es nicht
+  mehr. Falls sie fehlt: als Kamera-Voreinstellung nachrüstbar, nicht als
+  zweiter Renderer.
+- Knoten bekommen `in_degree`; `degree` zählt nur noch explizite Verweise. Daten
+  aus älteren Läufen haben das Feld nicht und zu große `size`-Werte — erst ein
+  neuer Pipeline-Lauf liefert das Zielbild.
+- `relax_3d` ist O(n²) pro Tick: Minuten bei 6k Gesetzen, zu langsam ab
+  Landesrecht (~30k+) — dann Barnes-Hut oder GPU.
+- Labels und Picking laufen pro Frame bzw. pro Tap über alle Sporen auf der CPU;
+  bei 6k unkritisch, bei 100k nicht.
+- Die Namen der Rechtsgebiete in der Legende hängen an der FNA-Gruppennummer,
+  nicht am `cluster`-Schlüssel: die Schlüssel in `color_builder.py` sind ab
+  Gruppe 5 falsch benannt (5 = Verteidigung, 6 = Finanzwesen, 7 =
+  Wirtschaftsrecht, 8 = Arbeit/Soziales, 9 = Verkehr/Post). Noch zu korrigieren.
+- Schriften kommen vom System — keine Requests an Dritte (Google Fonts).

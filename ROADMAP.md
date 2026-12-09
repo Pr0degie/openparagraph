@@ -107,8 +107,8 @@ what if a law has zero references?) you want thought through up front.
 ## Stufe 3 — Frontend graph shell
 **~3–4 weeks. Goal: the graph is live in a browser and deployed.**
 
-- 🎨 Vite + TS + Three.js (3d-force-graph) project — renderer swapped from
-  sigma.js to a single Three.js renderer for 2D/2.5D/3D, see ADR 009
+- 🎨 Vite + TS + Three.js project — renderer is now the 3D spore cloud (ADR 012),
+  after sigma.js (2D) and 3d-force-graph (ADR 009)
 - 🎨 Load nodes/edges, render with FA2 positions and FNA colors
 - 🎨 Camera, zoom, pan; BGB start-zoom + dismissible hint
 - 🎨 Dark aesthetic: node glow, ~0.1 edge opacity

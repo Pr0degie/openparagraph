@@ -1,6 +1,6 @@
 # 009 — Ein Renderer (Three.js / 3d-force-graph) für 2D + 2.5D + 3D, sigma.js wird abgelöst
 
-**Status:** accepted
+**Status:** superseded by 012
 **Date:** 2026-05-31
 
 ## Context

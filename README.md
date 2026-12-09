@@ -4,7 +4,7 @@
 cross-reference as an edge, laid out so that related laws cluster on their own —
 colored by legal domain, navigable through time.
 
-> Status: **early development (Stufe 0).** See [ROADMAP.md](./ROADMAP.md).
+> Status: **in development** — pipeline and the 3D spore cloud work; time axis and full text are next. See [ROADMAP.md](./ROADMAP.md).
 
 ---
 
@@ -18,7 +18,7 @@ structure into a map you can explore.
 
 ## What it does
 
-- **Cluster map.** A WebGL force-directed graph of all federal laws. Laws that
+- **Spore cloud.** A 3D WebGL cloud of all federal laws. Laws that
   reference each other pull together; nine legal domains give nine colors.
 - **Drill in.** Click a law to read its full text. Every `§`-reference is a link —
   click it to fly to the law it points at.
@@ -30,11 +30,10 @@ structure into a map you can explore.
 
 A Python [Snakemake](https://snakemake.github.io/) pipeline pulls the official
 XML from gesetze-im-internet.de and the git history from community law mirrors,
-extracts cross-references with
-[`legal-reference-extraction`](https://github.com/openlegaldata/legal-reference-extraction),
+finds cross-references by matching the names of all known laws in the text,
 classifies laws by their Fundstellennachweis A (FNA) domain, computes a
 ForceAtlas2 layout, and emits static JSON. A Vite + TypeScript + Three.js
-frontend renders it in 2D, 2.5D and 3D. No server, no database — just static
+frontend renders it as a 3D spore cloud. No server, no database — just static
 files refreshed by a scheduled GitHub Action.
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design.
@@ -44,8 +43,8 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design.
 | | |
 |---|---|
 | Pipeline | Python 3.12, Snakemake, lxml, sentence-transformers, fa2_modified |
-| References | openlegaldata/legal-reference-extraction |
-| Frontend | TypeScript, Vite, Three.js (3d-force-graph), FlexSearch, diff-match-patch |
+| References | own dictionary matcher (`pipeline/src/ref_matcher.py`) |
+| Frontend | TypeScript, Vite, Three.js (custom point shaders) |
 | Hosting | Static (Vercel / Netlify / GH Pages) + GitHub Actions cron |
 
 ## Data sources

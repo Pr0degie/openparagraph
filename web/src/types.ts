@@ -19,6 +19,7 @@ export interface GraphNode {
   color: string
   size: number
   degree: number
+  in_degree?: number // laws citing this one; absent in data built before ADR 012
 }
 
 export interface GraphEdge {
@@ -26,4 +27,8 @@ export interface GraphEdge {
   target: string
   type: string
   weight: number
+  count?: number // how often the source names the target (explicit edges, ADR 011)
 }
+
+/** `/data/_global/meta-taxonomy.json`: classification scheme → group → cluster + colour. */
+export type MetaTaxonomy = Record<string, Record<string, { cluster: string; color: string }>>
