@@ -10,12 +10,15 @@
 
 ## Current stage
 **Sporen-Vision steht mit echten Daten** (ADR 011 + 012). Die Pipeline lief unter
-Windows komplett durch, `/data` ist der neue Stand (lokal, noch nicht committet):
-24.423 Verweise, jedes Gesetz mit `in_degree`, `z` und Platz auf der flachen
+Windows komplett durch, `/data` ist der neue Stand (auf `feat/spore-cloud`
+gepusht, `main` unberührt): 24.639 Verweise, jedes Gesetz mit `in_degree`, `z`
+und Platz auf der flachen
 Karte (`fx`/`fy`). Das Frontend hat Regler für das Aussehen, drei Ansichten
-(2D / 2,5D / 3D) und die Darstellung Licht oder Kugel. Stufe 12 läuft in 1:43
-statt 14:19 min. Offen: Tobis Blick auf Desktop und Handy, dann PR #1. Stufe 5 (Zeitachse) ist als „Wachsen"-Regler
-angefangen, Versionen/Diffs sind offen.
+(2D / 2,5D / 3D) und die Darstellung Licht oder Kugel. Ein voller Lauf dauert
+9:54 statt 21 min (Stufe 12: 1:43 statt 14:19) und ist jetzt reproduzierbar.
+Offen: Tobis Blick auf Desktop und Handy; danach entscheidet er, wann der Branch
+nach `main` geht. Stufe 5 (Zeitachse) ist als „Wachsen"-Regler angefangen,
+Versionen/Diffs sind offen.
 
 ## Last session
 2026-12-09 (abends, Windows). **Erster voller Lauf mit dem neuen Stand, Ergebnis
@@ -26,9 +29,9 @@ geprüft, Frontend um Regler und Ansichten erweitert.**
   von 6.153 Gesetzen haben einen Kurztitel, 2.903 ein `amtabk`.
 - Keine „unreadable"-Zeile in Stufe 07. `nodes.json`: 6.153 Knoten, alle mit
   `in_degree`, `z`, `fx` und `fy`.
-- Kanten: 24.677 im ersten Lauf, **24.423** nach dem Matcher-Fix (siehe unten).
-  Eingehend: GG 547, BBiG 526, ÜblG 3 502 (Berlin-Klausel), BGB 471, ZPO 415,
-  AufenthG 146. 5.289 Gesetze haben mindestens eine Kante.
+- Kanten: 24.677 im ersten Lauf, 24.423 nach dem Matcher-Fix, **24.639** mit
+  der Kurztitel-Regel (beides siehe unten). Eingehend: GG 547, BBiG 526,
+  ÜblG 3 502 (Berlin-Klausel), BGB 471, ZPO 415, EinigVtr 200, AufenthG 146.
 - Stichprobe: 30 zufällige Kanten mit Fundstelle von Hand geprüft, 30 Ziele
   richtig. Ein Grenzfall: EnSiG zitiert die Rohrfernleitungsverordnung von 2002,
   der Knoten ist die gleichnamige Nachfolgerin `RohrFLtgV 2026`.
@@ -63,17 +66,55 @@ geprüft, Frontend um Regler und Ansichten erweitert.**
 - `web/node_modules` stammte noch aus WSL; unter Windows neu installiert
   (`CI=true pnpm install`, weil pnpm ohne Terminal nicht löschen darf).
 
-**Was auffiel und offen ist (Snakemake):**
+**Snakemake (aufgefallen und am selben Abend behoben):**
 - Snakemake merkt Code-Änderungen nur am Bytecode des `run:`-Blocks selbst.
-  Änderungen in `src/*.py` und in verschachtelten Funktionen einer Regel lösen
+  Änderungen in `src/*.py` und in verschachtelten Funktionen einer Regel lösten
   **keinen** Neulauf aus — `snakemake bundle` sagte nach dem `kurzue`-Commit
-  „Nothing to be done". Abhilfe bisher von Hand: `--forcerun <regel>`.
-- Stufe 02 ist nicht wirklich „resumable": vor jedem Neulauf löscht Snakemake
-  das `directory()`-Output `build/laws_xml`, alle 6.153 XMLs werden neu geladen
-  (2:46 min). Sauberer wäre, Download und `slug_table.json` in zwei Regeln zu
-  trennen.
+  „Nothing to be done". Jetzt nennt jede Regel ihre Module als Input
+  (`code=code(...)`, Helfer im Snakefile); `tests/test_rule_code_inputs.py`
+  prüft, dass die Liste zu den Importen passt (auch indirekte).
+- Stufe 02 ist geteilt: `download_laws` lädt, `build_slug_table` liest die
+  Header. Snakemake löscht `build/laws_xml` vor jedem Neulauf des Downloads
+  (alle 6.153 XMLs neu, ~2:50 min) — eine Parser-Änderung kostet das nicht mehr.
+- Voller Lauf mit dem neuen Aufbau: 15 Schritte in **9:54 min**, danach
+  „Nothing to be done". Die neue `slug_table.json` ist inhaltsgleich zur alten.
+- Cluster-Schlüssel korrigiert (`defense`, `finance`, `commercial-law`,
+  `labor-social`, `transport`); Farben unverändert.
+- Probe aufs Exempel: nach der Änderung an `ref_matcher.py` lief ein bloßes
+  `snakemake bundle` von selbst ab Stufe 07 („Updated input files:
+  src/ref_matcher.py"), 2:31 min.
 
-**Frontend (`746735f` und folgender Commit):**
+**Das Layout war nicht reproduzierbar — behoben (`pipeline: make the layout
+reproducible across runs`):** Zwei Läufe mit identischen Kanten legten jedes
+Gesetz woandershin. Stufe 06 schrieb `laws_classified.json` in der Reihenfolge,
+in der ihre Threads fertig wurden; die Knotenreihenfolge folgt dieser Datei,
+und FA2 summiert in Knotenreihenfolge. Jetzt schreibt 06 sortiert, und
+`build_nx_graph` sowie die Entspannungen sortieren ihre Eingaben selbst.
+Belegt: zwei Läufe ab Stufe 06 liefern `laws_classified.json`, `layout.json`
+und `nodes.json` Byte für Byte gleich. (Gilt je Plattform; Linux-CI und
+Windows können sich in den letzten Stellen und damit in der Karte unterscheiden
+— nicht geprüft.)
+
+**Mehrdeutige Namen ausgewertet, Regel 1 eingebaut:** 93 Namen teilen sich
+mehrere Gesetze, 17 davon werden zitiert, 399 Verweise fehlen dadurch.
+Einigungsvertrag 200, „Sozialgesetzbuch" ohne Buch 69, Allgemeines
+Eisenbahngesetz 39, Parteiengesetz 24, Organisationserlass 16, Vereinsgesetz 12,
+Umwandlungssteuergesetz 10, BEG-Schlussgesetz 9. Zwei mögliche Regeln:
+(1) amtlicher Kurztitel (`kurzue`) schlägt einen Klammerzusatz im Titel eines
+anderen Gesetzes → ~224 Verweise (Einigungsvertrag, Vereinsgesetz,
+BEG-Schlussgesetz, Heilpraktikergesetz); (2) bei Jahres-Fassungen desselben
+Gesetzes gewinnt die jüngste → 56. Nicht pauschal „die jüngste": beim
+Parteiengesetz wäre das das DDR-Gesetz von 1990. Das ausgeschriebene
+„Bundesbeamtengesetz" aus ADR 011 löst inzwischen auf.
+Tobi: Regel 1 ja. **Eingebaut:** +218 Kanten (EinigVtr 194, VereinsG 12,
+BEGSchlG 9, HeilprG 3), −2 (zwei Verordnungen zum BEG-Schlussgesetz zeigten
+fälschlich auf das BEG). Regel 2 ist **nicht** eingebaut — Tobis Antwort
+„1 ja passt" habe ich als Ja zu Regel 1 gelesen (meine Deutung); wer sie
+baut: „gleiche Abkürzung + verschiedene Jahre" trifft auch jährliche
+Bekanntmachungen und Erlasse (BKOrgErl, BBiMindVergFBek), die keine Fassungen
+eines Gesetzes sind.
+
+**Frontend (`746735f`, `2bc5190`):**
 - `web/src/tuning.ts`: 21 Regler (Lichter, Verbindungen, Raum, Bewegung, Namen,
   Auswahl), Werte in `localStorage`, „Werte kopieren" für neue Standardwerte.
 - Verweise sind Vierecke in einem `THREE.Mesh` statt `LineSegments`, damit die
@@ -224,13 +265,12 @@ Key decisions:
    Lieblingswerte über „Werte kopieren" zurückgeben → als Standard in
    `web/src/tuning.ts` eintragen. Läuft das Handy mit den Vierecks-Linien flüssig?
    Ist die 2D-Karte so recht (Abstand: `layout.relax_flat.spacing`)?
-2. Entscheiden, ob `/data` einmalig von Hand in den PR kommt (Empfehlung: ja —
-   das neue Frontend braucht `in_degree`/`z`, die alten Daten haben sie nicht)
-   oder ob nach dem Merge sofort der `data-refresh`-Workflow läuft.
-3. Snakemake-Punkte oben: `src/*.py` als Inputs der Regeln deklarieren und
-   Stufe 02 teilen.
-4. Cluster-Schlüssel in `color_builder.py` korrigieren (siehe ADR 012).
-5. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren) oder
+2. Wenn es ihm gefällt: `feat/spore-cloud` nach `main` (löst das Deployment aus)
+   und PR #1 schließen. Tobi am 09.12.: „braucht kein PR, ich bin solo", aber
+   „vorerst auf den Branch pushen, mir gefällt, dass ich noch hin und her
+   switchen kann" — also erst auf sein Wort.
+3. Falls gewünscht: Regel 2 für Jahres-Fassungen (56 Verweise, siehe oben).
+4. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren) oder
    Gesetzestext in der Karte.
 
 ## Open questions / parked thoughts
@@ -247,9 +287,9 @@ Key decisions:
 - Sollen wirklich alle ~6.100 Gesetze rein? Rund 230 Münz-Bekanntmachungen bilden
   die zweitgrößte Traube (alle zitieren das MünzG). Tobi hat „alle" gesagt —
   nach dem ersten echten Lauf noch einmal anschauen.
-- Mehrdeutige Namen („Einigungsvertrag", „Bundesbeamtengesetz" ausgeschrieben)
-  fehlen als Verweise (ADR 011). Idee: bei Jahres-Fassungen desselben Gesetzes
-  die jüngste nehmen, wie schon bei den Abkürzungen.
+- Mehrdeutige Namen: nach der Kurztitel-Regel fehlen noch rund 180 Verweise
+  („Sozialgesetzbuch" ohne Buch 69, Allgemeines Eisenbahngesetz 39,
+  Parteiengesetz 24, Organisationserlass 16, …). Details oben und in ADR 011.
 - Verweise sind jetzt Gesetz → Gesetz ohne §-Nummer. Für klickbare Paragraphen im
   Volltext später am Treffer ergänzen.
 - `flexsearch` und `diff-match-patch` stehen noch in `web/package.json`, werden
