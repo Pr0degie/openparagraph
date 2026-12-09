@@ -317,8 +317,6 @@ Key decisions:
    switchen kann" — also erst auf sein Wort.
 3. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren),
    Gesetzestext in der Karte, oder die Zeitachse (Stufe 5).
-4. Kleine offene Entscheidung bei Tobi: sollen die 340 Münz-Bekanntmachungen
-   drin bleiben?
 
 ## Open questions / parked thoughts
 - Stufe 09 fragt bei jedem Lauf den Hugging-Face-Hub nach dem Modell (Warnung
@@ -326,9 +324,12 @@ Key decisions:
   `HF_HUB_OFFLINE=1` liefe sie ohne Netz; nicht eingestellt.
 - Der volle Lauf mit GPU-Embeddings ist nur gerechnet (7:23 − 1:49), nicht am
   Stück gemessen — beim nächsten echten vollen Lauf die Zeit notieren.
-- Münz-Bekanntmachungen: 340 von 6.153 Knoten, 238 zitieren das MünzG, 234
-  davon haben keine andere Verbindung; insgesamt sind 862 Knoten
-  Bekanntmachungen (14 %). Tobi wollte nach dem ersten Lauf draufschauen.
+- **Entschieden (Tobi, 09.12.2026): die Münz-Bekanntmachungen bleiben drin**,
+  unverändert und mitgezählt — es bleibt bei „alle Gesetze". Zur Einordnung:
+  340 von 6.153 Knoten, 238 zitieren das MünzG (dadurch Platz 12 nach
+  Zitaten), 99 haben gar keine Verbindung; insgesamt sind 862 Knoten
+  Bekanntmachungen (14 %). Verworfen: herausfiltern, oder sichtbar lassen,
+  aber für die Größe des MünzG nicht mitzählen.
 - `web/pnpm.yaml` (gleicher Inhalt wie `pnpm-workspace.yaml`) liegt seit dem
   ersten Scaffold im Repo; ob pnpm 11 es liest, ist ungeklärt.
 - In der Kugel-Darstellung liegen in 2D alle Kugeln auf derselben Tiefe; wo
@@ -338,9 +339,6 @@ Key decisions:
 - `ruff check src tests` meldet 16 Altlasten (vor allem ungenutzte Importe in Tests).
 - `pnpm.onlyBuiltDependencies` in `web/package.json` wird von pnpm 11 nicht
   mehr gelesen (Warnung bei jedem Aufruf); `pnpm-workspace.yaml` regelt es.
-- Sollen wirklich alle ~6.100 Gesetze rein? Rund 230 Münz-Bekanntmachungen bilden
-  die zweitgrößte Traube (alle zitieren das MünzG). Tobi hat „alle" gesagt —
-  nach dem ersten echten Lauf noch einmal anschauen.
 - Mehrdeutige Namen: nach beiden Regeln fehlen noch rund 125 Verweise
   („Sozialgesetzbuch" ohne Buch 69, Parteiengesetz 24, Organisationserlass 16,
   …) — dort gibt es kein eindeutiges Ziel. Details oben und in ADR 011.
