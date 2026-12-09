@@ -21,7 +21,10 @@ dependencies = [
     "diff-match-patch>=20230430",        # base + forward patch generation
 ]
 
-[project.optional-dependencies]
+# A dependency group, not an extra: plain `uv sync` installs it. As an extra,
+# `uv sync` removed pytest again and `uv run pytest` fell back to a global
+# pytest that cannot import the pipeline's dependencies.
+[dependency-groups]
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
