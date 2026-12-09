@@ -81,3 +81,21 @@ ist ein Indiz, kein Beweis.
   Markdown-Titel hatten ihn in Klammern dabei. Ohne Kurztitel liefert auch der
   Ersatzbestand 14.431. Stufe 02 schreibt jetzt `kurzue` und `amtabk` in
   `slug_table.json`, der Matcher nutzt beide.
+- **Zweiter Nachtrag vom selben Tag**, nach dem ersten vollen Lauf auf GII
+  (24.639 Kanten, GG 547, BGB 471 eingehend):
+  - `name_variants` nahm von einem Titel mit Bindestrich nur den Teil davor.
+    Beim Kurztitel „Bundesministerium der Verteidigung -
+    Arbeitsschutzgesetzanwendungsverordnung" war das die Behörde: 254 falsche
+    Kanten. Der Kopf zählt nur noch, wenn er selbst wie ein Gesetzesname endet.
+    Gefunden nicht in der Stichprobe (30 von 30 richtig), sondern in der Liste
+    der meistzitierten Gesetze mit ihren Fundstellen-Texten.
+  - Mehrdeutige Namen kosten weniger als befürchtet: 93 Namen, 17 davon
+    zitiert, 399 Verweise. Eine Regel ist dazugekommen — trägt genau ein
+    Gesetz den Namen als eigenen (Kurz-)Titel und nennen ihn die anderen nur
+    in der Klammer am Titelende, gehört er dem einen („Einigungsvertrag",
+    „Vereinsgesetz"): +218 Kanten. „Bundesbeamtengesetz" ausgeschrieben löst
+    über die Fassungsregel der Abkürzungen ohnehin auf.
+  - Nicht eingebaut: „bei Jahres-Fassungen gewinnt die jüngste" für Namen
+    (56 Verweise). „Gleiche Abkürzung, verschiedene Jahre" trifft auch
+    jährliche Bekanntmachungen und Erlasse, und beim Parteiengesetz wäre die
+    jüngste das DDR-Gesetz.

@@ -310,3 +310,35 @@ def test_law_name_before_a_dash_is_still_the_name():
     assert name_variants("Vereinbarung zur Auslegung des Vertrages - Einigungsvertrag") == [
         "Vereinbarung zur Auslegung des Vertrages"
     ]
+
+
+# ── a name several laws carry: the law's own title beats a parenthetical ─────
+
+# Real headers. The implementing regulation names the law it implements in a
+# trailing parenthetical; that must not make "Vereinsgesetz" ambiguous.
+VEREIN = {
+    "vereinsg": {"jurabk": "VereinsG", "names": [
+        "Gesetz zur Regelung des öffentlichen Vereinsrechts", "Vereinsgesetz"]},
+    "vereinsgdv": {"jurabk": "VereinsGDV", "names": [
+        "Verordnung zur Durchführung des Gesetzes zur Regelung des öffentlichen\nVereinsrechts (Vereinsgesetz)"]},
+}
+
+def test_own_short_title_beats_another_laws_parenthetical():
+    idx = build_index(VEREIN)
+    assert [s for s, _ in find_refs("nach § 3 des Vereinsgesetzes", idx)] == ["vereinsg"]
+
+def test_two_laws_with_the_same_own_short_title_stay_ambiguous():
+    # PartG (1967) and PartG DDR (1990) both carry the short title "Parteiengesetz"
+    idx = build_index({
+        "partg": {"jurabk": "PartG", "names": ["Gesetz über die politischen Parteien", "Parteiengesetz"]},
+        "partg_ddr": {"jurabk": "PartG DDR", "names": [
+            "Gesetz über Parteien und andere politische Vereinigungen", "Parteiengesetz"]},
+    })
+    assert find_refs("nach dem Parteiengesetz", idx) == []
+
+def test_name_only_in_parentheticals_of_several_laws_stays_ambiguous():
+    idx = build_index({
+        "a": {"jurabk": "FinVermStVtr", "names": ["Staatsvertrag über die Aufteilung (Finanzvermögen-Staatsvertrag)"]},
+        "b": {"jurabk": "FinVermStVtrG", "names": ["Gesetz zu dem Staatsvertrag (Finanzvermögen-Staatsvertrag)"]},
+    })
+    assert find_refs("nach dem Finanzvermögen-Staatsvertrag", idx) == []

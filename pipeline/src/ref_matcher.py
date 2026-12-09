@@ -146,9 +146,20 @@ def name_variants(title: str) -> list[str]:
     Abbreviations inside parentheticals are ignored — `jurabk` is the
     authoritative abbreviation.
     """
+    own, mentioned = _split_variants(title)
+    return own + mentioned
+
+
+def _split_variants(title: str) -> tuple[list[str], list[str]]:
+    """`name_variants` in two parts: the title itself, and names in its trailing parenthetical.
+
+    The second part is weaker evidence. A parenthetical often names the law
+    itself ("… (Aufenthaltsgesetz - AufenthG)"), but just as often another
+    one: "Verordnung zur Durchführung des … Vereinsrechts (Vereinsgesetz)".
+    """
     title = re.sub(r"\s+", " ", title).strip()
     if not title:
-        return []
+        return [], []
     base = re.sub(r"\s+", " ", _PAREN_RE.sub("", title)).strip(" -–")
     # "Sozialgesetzbuch Sechstes Buch - Gesetzliche Rentenversicherung": the part
     # before the dash is the name. In "Bundesministerium der Verteidigung -
@@ -167,6 +178,7 @@ def name_variants(title: str) -> list[str]:
     if m:
         names.append(m.group(1))
 
+    mentioned: list[str] = []
     tail = re.search(r"\(([^()]*)\)\s*$", title)
     if tail:
         for part in re.split(r"\s+[-–]\s+", tail.group(1)):
@@ -177,8 +189,8 @@ def name_variants(title: str) -> list[str]:
                 and not re.search(r"\d", part)
                 and looks_like_law_name(part)
             ):
-                names.append(part)
-    return names
+                mentioned.append(part)
+    return names, mentioned
 
 
 def _name_key(name: str) -> tuple[str, ...] | None:
@@ -218,10 +230,15 @@ def build_index(laws: dict[str, dict]) -> MatcherIndex:
     "BBG 1953" and "BBG 2009" both exist, a bare "BBG" means the newer one.
 
     A key claimed by several laws is dropped unless that tie-break settles it —
-    a wrong edge is worse than a missing one.
+    a wrong edge is worse than a missing one. One more case is settled: if
+    exactly one law carries a name as its own title or short title and the
+    others only mention it in a trailing parenthetical, the name is that
+    law's ("Einigungsvertrag" is the treaty, not the declaration annexed to
+    it; "Vereinsgesetz" is the law, not its implementing regulation).
     """
     abbr_claims: dict[tuple[str, ...], set[str]] = defaultdict(set)
-    name_claims: dict[tuple[str, ...], set[str]] = defaultdict(set)
+    # key -> {slug: True if it is the law's own (short) title, False if only a parenthetical}
+    name_claims: dict[tuple[str, ...], dict[str, bool]] = defaultdict(dict)
     year: dict[str, int] = {}
 
     for slug, meta in laws.items():
@@ -236,10 +253,11 @@ def build_index(laws: dict[str, dict]) -> MatcherIndex:
                 abbr_claims[tuple(_TOKEN_RE.findall(abbr))].add(slug)
 
         for title in meta.get("names") or []:
-            for name in name_variants(title or ""):
+            own, mentioned = _split_variants(title or "")
+            for name, is_own in [(n, True) for n in own] + [(n, False) for n in mentioned]:
                 key = _name_key(name)
                 if key:
-                    name_claims[key].add(slug)
+                    name_claims[key][slug] = name_claims[key].get(slug, False) or is_own
 
     abbr_trie: Trie = {}
     name_trie: Trie = {}
@@ -263,9 +281,13 @@ def build_index(laws: dict[str, dict]) -> MatcherIndex:
         else:
             ambiguous += 1
 
-    for key, slugs in name_claims.items():
-        if len(slugs) == 1:
-            _insert(name_trie, key, next(iter(slugs)))
+    for key, claims in name_claims.items():
+        owners = [slug for slug, is_own in claims.items() if is_own]
+        if len(claims) == 1:
+            _insert(name_trie, key, next(iter(claims)))
+            key_count += 1
+        elif len(owners) == 1:
+            _insert(name_trie, key, owners[0])
             key_count += 1
         else:
             ambiguous += 1
