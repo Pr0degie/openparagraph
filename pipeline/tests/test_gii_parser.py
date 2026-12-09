@@ -119,3 +119,17 @@ class TestZipUrl:
         from spikes.spike_a_data_shape import law_xml_zip_url
         url = "https://www.gesetze-im-internet.de/stgb/index.html"
         assert law_xml_zip_url(url).startswith("https://www.gesetze-im-internet.de/stgb/")
+
+
+def test_kurzue_is_parsed_when_present():
+    xml = (
+        b"<dokument><norm><metadaten><jurabk>AufenthG 2004</jurabk>"
+        b"<kurzue>Aufenthaltsgesetz</kurzue><langue>Gesetz \xc3\xbcber den Aufenthalt</langue>"
+        b"</metadaten></norm></dokument>"
+    )
+    assert parse_law(xml, source="aufenthg_2004").kurzue == "Aufenthaltsgesetz"
+
+
+def test_kurzue_is_none_when_absent():
+    xml = b"<dokument><norm><metadaten><jurabk>X</jurabk><langue>Y</langue></metadaten></norm></dokument>"
+    assert parse_law(xml, source="x").kurzue is None

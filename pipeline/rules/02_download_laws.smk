@@ -1,7 +1,7 @@
 # Stage 02 — parallel download of all ~6000 law xml.zips.
 # Input:  build/toc.json
 # Output: build/laws_xml/   — one {slug}.xml per law (used by Stage 04)
-#         build/slug_table.json — {slug: {jurabk, langue, ausfertigung_datum}}
+#         build/slug_table.json — {slug: {jurabk, amtabk, langue, kurzue, ausfertigung_datum}}
 #                                  (used by Stage 08 resolver)
 #
 # Resumable: already-present {slug}.xml files are skipped.  Interrupt and
@@ -62,7 +62,9 @@ rule download_laws:
                 with lock:
                     slug_table[slug] = {
                         "jurabk": law.jurabk,
+                        "amtabk": law.amtabk,
                         "langue": law.langue,
+                        "kurzue": law.kurzue,
                         "ausfertigung_datum": law.ausfertigung_datum,
                     }
 

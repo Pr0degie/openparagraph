@@ -203,7 +203,8 @@ def test_laws_for_index_shapes_input():
     laws = laws_for_index(SLUG_TABLE, {"bgb": {"title": "BGB-Kurztitel"}})
     assert laws["bgb"] == {
         "jurabk": "BGB",
-        "names": ["Bürgerliches Gesetzbuch", "BGB-Kurztitel"],
+        "abbrs": [None],
+        "names": ["Bürgerliches Gesetzbuch", None, "BGB-Kurztitel"],
         "year": 1896,
     }
     assert laws["zpo"]["year"] == 0
@@ -256,3 +257,32 @@ def test_output_is_deterministic():
     ]
     assert build_edges_and_resolver(refs, SLUG_TABLE, "de-bund") == \
         build_edges_and_resolver(list(reversed(refs)), SLUG_TABLE, "de-bund")
+
+
+# ── short title and official abbreviation from the GII header ────────────────
+
+GII_TABLE = {
+    "aufenthg_2004": {
+        "jurabk": "AufenthG 2004",
+        "amtabk": "AufenthG",
+        "langue": "Gesetz über den Aufenthalt, die Erwerbstätigkeit und die Integration "
+                  "von Ausländern im Bundesgebiet",
+        "kurzue": "Aufenthaltsgesetz",
+        "ausfertigung_datum": "2004-07-30",
+    },
+    "kwg": {"jurabk": "KredWG", "amtabk": "KWG", "langue": "Gesetz über das Kreditwesen",
+            "kurzue": "Kreditwesengesetz", "ausfertigung_datum": "1961-07-10"},
+    "zpo": {"jurabk": "ZPO", "langue": "Zivilprozessordnung"},
+}
+
+def test_kurzue_is_matched():
+    idx = build_index(laws_for_index(GII_TABLE, {}))
+    assert [s for s, _ in find_refs("nach § 4 des Aufenthaltsgesetzes", idx)] == ["aufenthg_2004"]
+
+def test_amtabk_is_matched_when_it_differs_from_jurabk():
+    idx = build_index(laws_for_index(GII_TABLE, {}))
+    assert [s for s, _ in find_refs("§ 1 KWG und § 2 KredWG", idx)] == ["kwg", "kwg"]
+
+def test_missing_kurzue_and_amtabk_are_fine():
+    idx = build_index(laws_for_index(GII_TABLE, {}))
+    assert [s for s, _ in find_refs("§ 3 ZPO", idx)] == ["zpo"]

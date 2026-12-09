@@ -75,3 +75,9 @@ ist ein Indiz, kein Beweis.
 - Die Messung lief auf Markdown-Texten, nicht auf dem GII-XML. `langue` und
   `jurabk` aus GII können im Detail abweichen — die Zahlen nach dem ersten
   echten Pipeline-Lauf gegenprüfen.
+- **Nachtrag vom selben Tag:** der erste echte Lauf ergab 14.527 Kanten statt
+  ~24.000. Grund: im GII-XML steht der Kurztitel („Aufenthaltsgesetz") nicht in
+  `langue`, sondern im eigenen Feld `kurzue`, das der Parser nicht las; die
+  Markdown-Titel hatten ihn in Klammern dabei. Ohne Kurztitel liefert auch der
+  Ersatzbestand 14.431. Stufe 02 schreibt jetzt `kurzue` und `amtabk` in
+  `slug_table.json`, der Matcher nutzt beide.

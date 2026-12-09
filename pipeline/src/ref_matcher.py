@@ -201,10 +201,10 @@ class MatcherIndex:
 
 
 def build_index(laws: dict[str, dict]) -> MatcherIndex:
-    """Build the matcher index from {slug: {"jurabk", "names", "year"}}.
+    """Build the matcher index from {slug: {"jurabk", "abbrs", "names", "year"}}.
 
-    `names` is every title-like string we have for the law (formal title, TOC
-    title). `year` breaks ties between year-versioned abbreviations: when
+    `names` is every title-like string we have for the law (formal title, short
+    title, TOC title); `abbrs` are further abbreviations besides `jurabk`. `year` breaks ties between year-versioned abbreviations: when
     "BBG 1953" and "BBG 2009" both exist, a bare "BBG" means the newer one.
 
     A key claimed by several laws is dropped unless that tie-break settles it —
@@ -219,7 +219,8 @@ def build_index(laws: dict[str, dict]) -> MatcherIndex:
         base, jur_year = split_year(jurabk) if jurabk else ("", 0)
         year[slug] = jur_year or int(meta.get("year") or 0)
 
-        for abbr in {jurabk, base}:
+        extra = [a.strip() for a in meta.get("abbrs") or [] if a]
+        for abbr in {jurabk, base, *extra, *(split_year(a)[0] for a in extra)}:
             abbr = normalize_sgb(abbr.replace("_", " "))
             if abbr and is_abbreviation(abbr):
                 abbr_claims[tuple(_TOKEN_RE.findall(abbr))].add(slug)
@@ -337,7 +338,10 @@ def laws_for_index(slug_table: dict[str, dict], toc: dict[str, dict]) -> dict[st
         date = meta.get("ausfertigung_datum") or ""
         laws[slug] = {
             "jurabk": meta.get("jurabk"),
-            "names": [meta.get("langue"), (toc.get(slug) or {}).get("title")],
+            "abbrs": [meta.get("amtabk")],
+            # Most laws are cited by their short title, not the formal one:
+            # "Aufenthaltsgesetz", not "Gesetz über den Aufenthalt, die …".
+            "names": [meta.get("langue"), meta.get("kurzue"), (toc.get(slug) or {}).get("title")],
             "year": int(date[:4]) if date[:4].isdigit() else 0,
         }
     return laws

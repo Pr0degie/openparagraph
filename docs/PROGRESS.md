@@ -49,6 +49,10 @@ zitiert).
   `read_text()` ohne Encoding unter Windows cp1252 nimmt. Behoben: alle
   Text-Zugriffe der Pipeline nennen jetzt UTF-8, `tests/test_utf8_io.py` hält das
   fest. Der Lauf muss ab Stufe 07 wiederholt werden.
+- **Zweiter Windows-Lauf:** sauber, aber nur 14.527 Kanten (BGB 471). Ursache:
+  der Kurztitel steht im GII-XML im Feld `kurzue`, das nie geparst wurde (ADR 011,
+  Nachtrag). Parser, Stufe 02 und Matcher nehmen `kurzue` + `amtabk` jetzt mit.
+  Stufe 02 läuft dadurch neu und zieht 04, 06, 09–15 nach.
 - `pipeline/uv.lock` ist nicht aktualisiert (enthält noch refex + pebble) — der
   nächste `uv sync` zieht es nach.
 

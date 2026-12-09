@@ -53,6 +53,7 @@ class Law:
     amtabk: Optional[str]
     ausfertigung_datum: Optional[str]   # ISO date string, e.g. "1896-08-18"
     langue: Optional[str]               # full German title
+    kurzue: Optional[str] = None        # short title ("Aufenthaltsgesetz"); many laws have none
     norms: list[Norm] = field(default_factory=list)
     parse_warnings: list[str] = field(default_factory=list)
 
@@ -123,6 +124,7 @@ def parse_law(xml_bytes: bytes, source: str = "") -> Law:
     jurabk = _text(header_meta, "jurabk")
     amtabk = _text(header_meta, "amtabk")
     langue = _text(header_meta, "langue")
+    kurzue = _text(header_meta, "kurzue")
 
     # ausfertigung-datum: the element text is the date; attribute "manuell" is metadata
     datum_el = header_meta.find("ausfertigung-datum") if header_meta is not None else None
@@ -148,6 +150,7 @@ def parse_law(xml_bytes: bytes, source: str = "") -> Law:
         amtabk=amtabk,
         ausfertigung_datum=ausfertigung_datum,
         langue=langue,
+        kurzue=kurzue,
         norms=norms,
         parse_warnings=warnings,
     )
