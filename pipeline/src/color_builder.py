@@ -14,31 +14,35 @@ so orphan blending can always look up neighbour colors.
 import colorsys
 import math
 
-# Base HSL palette for the nine FNA Sachgebiet main groups.
+# Base HSL palette for the nine main groups of the Fundstellennachweis A, by
+# group number (the first digit of the FNA code).
 # H ∈ [0, 360), S and L ∈ [0, 100].  Chosen for visibility on a dark background.
 # Will be superseded once the FNA taxonomy PDF is fully parsed (Stage 05 enrichment).
 MAIN_GROUP_HSL: dict[int, tuple[float, float, float]] = {
-    1: (224, 90, 62),   # Staatsrecht        → blue
-    2: (185, 72, 50),   # Verwaltung         → teal
-    3: (350, 80, 55),   # Rechtspflege       → crimson
-    4: (35,  88, 58),   # Bürgerliches Recht → amber
-    5: (140, 68, 48),   # Wirtschaft         → green
-    6: (70,  75, 52),   # Arbeit und Soziales→ yellow-green
-    7: (275, 68, 60),   # Finanzen           → violet
-    8: (310, 72, 58),   # Verkehr            → magenta
-    9: (200, 30, 55),   # Sonstiges          → slate-blue
+    1: (224, 90, 62),   # Staats- und Verfassungsrecht → blue
+    2: (185, 72, 50),   # Verwaltung                   → teal
+    3: (350, 80, 55),   # Rechtspflege                 → crimson
+    4: (35,  88, 58),   # Zivilrecht und Strafrecht    → amber
+    5: (140, 68, 48),   # Verteidigung                 → green
+    6: (70,  75, 52),   # Finanzwesen                  → yellow-green
+    7: (275, 68, 60),   # Wirtschaftsrecht             → violet
+    8: (310, 72, 58),   # Arbeit und Soziales          → magenta
+    9: (200, 30, 55),   # Verkehr und Post             → slate-blue
 }
 
+# Cluster keys follow the same numbering. Until ADR 012 noticed, groups 5–9
+# carried the names of a different list (5 was "commercial-law", 9 "other"),
+# so e.g. the tax code sat in "labor-social". The hues stay with their numbers.
 MAIN_GROUP_CLUSTER: dict[int, str] = {
     1: "state-law",
     2: "admin-law",
     3: "justice",
     4: "civil-law",
-    5: "commercial-law",
-    6: "labor-social",
-    7: "finance",
-    8: "transport",
-    9: "other",
+    5: "defense",
+    6: "finance",
+    7: "commercial-law",
+    8: "labor-social",
+    9: "transport",
 }
 
 ORPHAN_HSL: tuple[float, float, float] = (200, 20, 50)  # neutral slate for isolated orphans

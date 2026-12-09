@@ -77,7 +77,9 @@ Zwei Messungen haben die Lösung bestimmt:
 - Die Namen der Rechtsgebiete in der Legende hängen an der FNA-Gruppennummer,
   nicht am `cluster`-Schlüssel: die Schlüssel in `color_builder.py` sind ab
   Gruppe 5 falsch benannt (5 = Verteidigung, 6 = Finanzwesen, 7 =
-  Wirtschaftsrecht, 8 = Arbeit/Soziales, 9 = Verkehr/Post). Noch zu korrigieren.
+  Wirtschaftsrecht, 8 = Arbeit/Soziales, 9 = Verkehr/Post). Am selben Tag
+  korrigiert: `defense`, `finance`, `commercial-law`, `labor-social`,
+  `transport`; die Farben bleiben an ihren Gruppennummern.
 - Schriften kommen vom System — keine Requests an Dritte (Google Fonts).
 - **Nachtrag vom selben Tag:** Tobi wollte das Aussehen selbst einstellen können.
   `web/src/tuning.ts` beschreibt rund 20 Regler (Lichter, Verbindungen, Raum,

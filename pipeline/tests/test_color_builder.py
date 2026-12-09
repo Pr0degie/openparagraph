@@ -286,3 +286,15 @@ def test_merge_layout_copies_flat_map_when_present():
     merged = merge_layout(NODES, layout)[0]
     assert (merged["fx"], merged["fy"]) == (4.0, 5.0)
     assert "fx" not in merge_layout(NODES, LAYOUT)[0]
+
+
+@pytest.mark.parametrize("fna_code, law, cluster", [
+    ("51-1", "Soldatengesetz", "defense"),
+    ("610-1-3", "Abgabenordnung", "finance"),
+    ("7100-1", "Gewerbeordnung", "commercial-law"),
+    ("801-7", "Betriebsverfassungsgesetz", "labor-social"),
+    ("9231-1", "Straßenverkehrsgesetz", "transport"),
+])
+def test_cluster_key_matches_the_fna_main_group(fna_code, law, cluster):
+    # the first digit of the FNA code is the main group; these are real codes
+    assert MAIN_GROUP_CLUSTER[int(fna_code[0])] == cluster, law
