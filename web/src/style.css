@@ -57,16 +57,16 @@ select.pill { padding: 0 10px; }
 @media (max-width: 600px) {
   #top { flex-wrap: wrap; }
   #searchwrap { flex-basis: 100%; max-width: none; }
-  #legend, #tune { top: 108px; }
-  #tune { max-height: calc(100dvh - 238px); }
 }
-#legend { position: fixed; right: 16px; top: 60px; margin: 0; padding: 10px 12px; list-style: none; border-radius: 12px; font-size: 12px; display: grid; gap: 5px; }
+/* Both panels hang below the top bar, however many lines it wraps into:
+   main.ts keeps --top-h at the bar's height. */
+#legend { position: fixed; right: 16px; top: var(--top-h, 64px); margin: 0; padding: 10px 12px; list-style: none; border-radius: 12px; font-size: 12px; display: grid; gap: 5px; }
 #legend i, #card .meta i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
 
 /* sliders: narrow and see-through, so the cloud stays visible while tuning */
 #tune {
-  position: fixed; right: 16px; top: 60px; width: min(290px, calc(100vw - 32px));
-  max-height: calc(100dvh - 190px); overflow: auto; overscroll-behavior: contain;
+  position: fixed; right: 16px; top: var(--top-h, 64px); width: min(290px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--top-h, 64px) - 126px); overflow: auto; overscroll-behavior: contain;
   padding: 4px 12px 10px; border-radius: 12px; font-size: 12px; background: rgba(12, 19, 22, 0.72);
 }
 #tune fieldset { border: 0; margin: 0; padding: 0; }

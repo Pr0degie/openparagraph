@@ -71,6 +71,13 @@ async function main(): Promise<void> {
   // ── look: sliders for everything that is a matter of taste ─────────────────
   buildTuningPanel(el('tune'), (key, value) => cloud.tune(key, value))
 
+  // On a narrow screen the top bar wraps into two or three lines; the panels
+  // below it must start where it ends, or they cover its buttons.
+  const top = el('top')
+  const placePanels = () => document.documentElement.style.setProperty('--top-h', `${top.offsetHeight}px`)
+  new ResizeObserver(placePanels).observe(top)
+  placePanels()
+
   // the legend and the sliders share the top right corner: one at a time
   const corner: [string, string][] = [['legendBtn', 'legend'], ['tuneBtn', 'tune']]
   for (const [buttonId, panelId] of corner) {
