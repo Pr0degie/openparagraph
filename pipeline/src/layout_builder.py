@@ -30,11 +30,18 @@ def pca_z(embeddings: np.ndarray, component: int = 0) -> np.ndarray:
 
 
 def build_nx_graph(nodes: list[dict], edges: list[dict]) -> nx.Graph:
+    """The union graph, built in sorted order.
+
+    FA2 sums forces in the graph's own node and edge order, and over hundreds
+    of iterations a different rounding becomes a different map. Sorting here
+    makes the layout depend on what the graph is, not on how its lists
+    happened to be ordered.
+    """
     G: nx.Graph = nx.Graph()
-    for n in nodes:
-        G.add_node(n["id"])
+    for nid in sorted(n["id"] for n in nodes):
+        G.add_node(nid)
     known = set(G.nodes)
-    for e in edges:
+    for e in sorted(edges, key=lambda e: (e["source"], e["target"], e.get("type") or "")):
         src, tgt = e["source"], e["target"]
         if src not in known or tgt not in known:
             continue                    # skip cross-jurisdiction edges
@@ -119,7 +126,10 @@ def _edge_arrays(index: dict[str, int], edges: list[dict]):
         src.append(s)
         tgt.append(t)
         hard.append(e.get("type") == "explicit")
-    return np.array(src, dtype=np.int64), np.array(tgt, dtype=np.int64), np.array(hard, dtype=bool)
+    src_a, tgt_a, hard_a = np.array(src, dtype=np.int64), np.array(tgt, dtype=np.int64), np.array(hard, dtype=bool)
+    # fixed order of summation, whatever order the edge list came in
+    order = np.lexsort((hard_a, tgt_a, src_a))
+    return src_a[order], tgt_a[order], hard_a[order]
 
 
 def _centre_and_scale(P: np.ndarray, radius: float) -> None:

@@ -282,3 +282,38 @@ def test_relax_flat_keeps_lights_from_covering_each_other():
 
 def test_relax_flat_empty():
     assert relax_flat({}, [], {}) == {}
+
+
+# ---------------------------------------------------------------------------
+# The layout must not depend on the order of its input lists
+# ---------------------------------------------------------------------------
+
+def _ring(n=40):
+    nodes = [{"id": f"de-bund/L{i:02d}", "size": 2.0 + i % 5} for i in range(n)]
+    edges = [{"source": f"de-bund/L{i:02d}", "target": f"de-bund/L{(i * 7 + 3) % n:02d}",
+              "type": "explicit" if i % 3 else "soft", "weight": 1.0 if i % 3 else 0.1} for i in range(n)]
+    return nodes, edges
+
+
+def _shuffled(items, seed):
+    items = list(items)
+    np.random.default_rng(seed).shuffle(items)
+    return items
+
+
+def test_run_layout_ignores_input_order():
+    from src.layout_builder import run_layout
+
+    nodes, edges = _ring()
+    kwargs = dict(seed=42, iterations=60, scaling_ratio=8.0, gravity=0.3, strong_gravity=False,
+                  barnes_hut_theta=1.2, outbound_attraction_distribution=True)
+    assert run_layout(nodes, edges, **kwargs) == run_layout(_shuffled(nodes, 1), _shuffled(edges, 2), **kwargs)
+
+
+def test_relaxations_ignore_edge_order():
+    nodes, edges = _ring()
+    rng = np.random.default_rng(5)
+    start = {n["id"]: {"x": float(rng.normal()), "y": float(rng.normal()), "z": float(rng.normal())} for n in nodes}
+    sizes = {n["id"]: n["size"] for n in nodes}
+    assert relax_3d(start, edges, ticks=40) == relax_3d(start, _shuffled(edges, 3), ticks=40)
+    assert relax_flat(start, edges, sizes, ticks=40) == relax_flat(start, _shuffled(edges, 4), sizes, ticks=40)

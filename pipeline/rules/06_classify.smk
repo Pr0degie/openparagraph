@@ -60,6 +60,10 @@ rule classify:
             matched, total, 100 * matched / total if total else 0,
         )
 
+        # In slug order, not in the order the threads happened to finish: the
+        # node order downstream follows this file, and the layout used to come
+        # out differently on every run because of it.
+        classified = {slug: classified[slug] for slug in sorted(classified)}
         Path(output[0]).write_text(
             json.dumps(classified, indent=2, ensure_ascii=False),
             encoding="utf-8",
