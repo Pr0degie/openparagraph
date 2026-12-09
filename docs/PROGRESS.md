@@ -17,8 +17,8 @@ Regler für das Aussehen, drei Ansichten (2D / 2,5D / 3D) und die Darstellung
 Licht oder Kugel. Ein voller Lauf dauert rund 5:35 statt 21 min (7:23 gemessen,
 danach Embeddings auf der GPU: −1:49, noch nicht am Stück gemessen) und ist
 reproduzierbar. Alles grün: pytest 260, `ruff check .`, `pnpm build`,
-`pnpm lint`, `pnpm test`. Offen: Tobis Blick auf Desktop und Handy; danach
-entscheidet er, wann der Branch nach `main` geht. Stufe 5 (Zeitachse) ist als
+`pnpm lint`, `pnpm test`. Am Desktop von Tobi abgenommen; Handy steht aus.
+Wann der Branch nach `main` geht, sagt Tobi. Stufe 5 (Zeitachse) ist als
 „Wachsen"-Regler angefangen, Versionen/Diffs sind offen.
 
 ## Last session
@@ -307,16 +307,17 @@ Key decisions:
   Orphans with no resolvable neighbours get neutral slate (#ORPHAN_HSL).
 
 ## Next concrete step
-1. Tobi schaut die Wolke an (`pnpm dev`, Desktop und Handy): Regler durchspielen,
-   Lieblingswerte über „Werte kopieren" zurückgeben → als Standard in
-   `web/src/tuning.ts` eintragen. Läuft das Handy mit den Vierecks-Linien flüssig?
-   Ist die 2D-Karte so recht (Abstand: `layout.relax_flat.spacing`)?
-2. Wenn es ihm gefällt: `feat/spore-cloud` nach `main` (löst das Deployment aus)
-   und PR #1 schließen. Tobi am 09.12.: „braucht kein PR, ich bin solo", aber
-   „vorerst auf den Branch pushen, mir gefällt, dass ich noch hin und her
-   switchen kann" — also erst auf sein Wort.
-3. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren),
-   Gesetzestext in der Karte, oder die Zeitachse (Stufe 5).
+Tobi am 09.12.2026: am Desktop sieht die Wolke gut aus. Nichts davon drängt:
+
+1. Handy: Tobi schaut noch (`pnpm dev`, Netzwerk-Adresse von Vite). Auf einem
+   echten Handy ist nichts getestet — läuft es mit den Vierecks-Linien flüssig?
+2. Lieblingswerte der Regler: kommen „irgendwann" über „Werte kopieren"; dann
+   als Standard in `web/src/tuning.ts` eintragen. Nicht nachfragen.
+3. `feat/spore-cloud` nach `main` (löst das Deployment aus) und PR #1 schließen:
+   **nur wenn Tobi es sagt.** Nicht von mir aus ansprechen oder vorschlagen.
+4. Was als Nächstes gebaut wird, ist offen — zur Wahl stehen echte lokale Physik
+   (Sporen ziehen, Nachbarn reagieren), Gesetzestext in der Karte, oder die
+   Zeitachse (Stufe 5). Beim nächsten Mal fragen, was er will.
 
 ## Open questions / parked thoughts
 - Stufe 09 fragt bei jedem Lauf den Hugging-Face-Hub nach dem Modell (Warnung
