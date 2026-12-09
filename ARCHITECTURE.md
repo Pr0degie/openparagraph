@@ -255,7 +255,10 @@ references read as fine mist rather than spaghetti, subtle node glow.
 ```
 01 download_toc        gii-toc.xml → list of ~6000 law xml.zip URLs
 02 download_laws       fetch + unzip each law's XML (parallel)
-                       also outputs slug_table.json: {slug → {jurabk, langue}} for resolver
+   build_slug_table    index the XML headers → slug_table.json:
+                       {slug → {jurabk, amtabk, langue, kurzue, ausfertigung_datum}}
+                       (its own rule: a re-run of the download always fetches
+                       everything again, a parser change must not cost that)
 03 clone_history       shallow-clone kmein/gesetze for git version history
 04 parse_laws          XML → structured Law objects (lxml); render base.html w/ ref spans
 05 scrape_fna          BMJ FNA PDF parse (primary) + buzer enrichment (best-effort) → code→law mapping

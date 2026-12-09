@@ -10,6 +10,7 @@ rule classify:
     input:
         laws="build/laws_parsed",
         fna="build/fna_map.json",
+        code=code("classifier"),
     output: "build/laws_classified.json"
     threads: 8
     run:

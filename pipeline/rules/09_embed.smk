@@ -8,6 +8,7 @@
 rule embed:
     input:
         classified="build/laws_classified.json",
+        code=code("embedder"),
     output:
         embeddings="build/embeddings.npy",
     run:

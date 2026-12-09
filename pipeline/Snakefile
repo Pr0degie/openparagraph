@@ -12,6 +12,18 @@ configfile: "config.yaml"
 DATA = "../data"
 JUR = "de-bund"   # v1 jurisdiction; pipeline stays jurisdiction-parameterized
 
+
+def code(*modules):
+    """The src modules a rule imports, as input files.
+
+    Snakemake only notices changes to a rule's own `run:` block — not to the
+    modules it imports, and not even to functions nested inside the block.
+    A fix in src/ therefore used to leave every output "up to date". Listing
+    the modules as inputs lets the ordinary file-time check catch it.
+    Include what the listed modules import from src themselves.
+    """
+    return [f"src/{module}.py" for module in modules]
+
 include: "rules/01_download_toc.smk"
 include: "rules/02_download_laws.smk"
 include: "rules/04_parse_laws.smk"

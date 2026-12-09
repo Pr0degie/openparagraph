@@ -3,6 +3,7 @@
 # Output: build/toc.json  {slug: {zip_url, title}}
 
 rule download_toc:
+    input: code=code("downloader", "toc_parser")
     output: "build/toc.json"
     run:
         import json

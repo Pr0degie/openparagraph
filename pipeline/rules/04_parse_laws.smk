@@ -5,7 +5,9 @@
 # Resumable: slugs that already have both output files are skipped.
 
 rule parse_laws:
-    input: "build/laws_xml"
+    input:
+        "build/laws_xml",
+        code=code("gii_parser", "law_serializer"),
     output: directory("build/laws_parsed")
     threads: 8
     run:

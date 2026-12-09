@@ -7,6 +7,7 @@ rule orphan_neighbors:
     input:
         embeddings="build/embeddings.npy",
         classified="build/laws_classified.json",
+        code=code("embedder", "orphan_neighbors", "graph_builder"),
     output:
         soft="build/edges_soft.json",
     run:

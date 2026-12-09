@@ -10,6 +10,7 @@ rule build_graph:
         classified="build/laws_classified.json",
         edges_struct="build/edges_structural.json",
         edges_soft="build/edges_soft.json",
+        code=code("graph_builder"),
     output:
         nodes="build/graph_nodes.json",
         edges=f"{DATA}/_global/edges.json",

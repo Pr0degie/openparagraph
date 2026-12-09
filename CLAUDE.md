@@ -92,6 +92,11 @@ ARCHITECTURE.md in the same change.**
   and do not bring back `legal-reference-extraction`.
 - Heavy stages (download, embed, layout) must cache so editing a downstream stage
   doesn't re-run them. Trust Snakemake's input/output declarations to do this.
+- Every rule lists the `src` modules it imports as inputs: `code=code("ref_matcher")`
+  (helper in the Snakefile; include what those modules import from `src`).
+  Snakemake does not see changes to imported modules otherwise, and a fix in
+  `src/` would leave all outputs "up to date". Keep the list in step with the
+  imports when you touch a rule.
 
 ## Frontend conventions (`/web`)
 

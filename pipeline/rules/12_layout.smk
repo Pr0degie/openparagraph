@@ -12,6 +12,7 @@ rule layout:
         edges=f"{DATA}/_global/edges.json",
         embeddings="build/embeddings.npy",
         classified="build/laws_classified.json",
+        code=code("layout_builder", "graph_builder"),
     output:
         layout=f"{DATA}/_global/layout.json",
     run:

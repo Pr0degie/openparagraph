@@ -13,6 +13,7 @@ rule extract_refs:
         laws="build/laws_parsed",
         slug_table="build/slug_table.json",
         toc="build/toc.json",
+        code=code("ref_matcher"),
     output: "build/refs_raw.json"
     run:
         import json

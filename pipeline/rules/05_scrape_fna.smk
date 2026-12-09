@@ -11,6 +11,7 @@ rule scrape_fna:
     input:
         toc="build/toc.json",
         slug_table="build/slug_table.json",
+        code=code("fna_parser"),
     output:
         fna_map="build/fna_map.json",
         entries_cache="build/fna_pdf_entries.json",

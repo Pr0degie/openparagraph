@@ -7,6 +7,7 @@ rule search_index:
     input:
         nodes=f"{DATA}/{JUR}/nodes.json",
         classified="build/laws_classified.json",
+        code=code("search_index", "graph_builder"),
     output:
         index=f"{DATA}/_global/search-index.json",
     run:

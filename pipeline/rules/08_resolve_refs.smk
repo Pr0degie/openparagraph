@@ -11,6 +11,7 @@ rule resolve_refs:
     input:
         refs="build/refs_raw.json",
         slug_table="build/slug_table.json",
+        code=code("ref_matcher"),
     output:
         edges_struct="build/edges_structural.json",
         resolver=f"{DATA}/_global/reference-resolver.json",

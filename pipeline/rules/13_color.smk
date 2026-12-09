@@ -10,6 +10,7 @@ rule color:
         nodes="build/graph_nodes.json",
         layout=f"{DATA}/_global/layout.json",
         edges=f"{DATA}/_global/edges.json",
+        code=code("color_builder"),
     output:
         nodes=f"{DATA}/{JUR}/nodes.json",
         taxonomy=f"{DATA}/_global/meta-taxonomy.json",
