@@ -3241,6 +3241,15 @@
   },
   {
     "source": "de-bund/AEAusglV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/AEAusglV",
     "target": "de-bund/BAföG",
     "type": "explicit",
     "weight": 1.0,
@@ -13176,6 +13185,15 @@
     "valid_to": null
   },
   {
+    "source": "de-bund/AStG",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 4,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
     "source": "de-bund/AsylbLG",
     "target": "de-bund/AsylVfG 1992",
     "type": "explicit",
@@ -21016,6 +21034,15 @@
   },
   {
     "source": "de-bund/BahnG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BahnG",
     "target": "de-bund/EBPfSchG",
     "type": "explicit",
     "weight": 1.0,
@@ -22799,6 +22826,15 @@
   {
     "source": "de-bund/BBankPersV",
     "target": "de-bund/BeamtVG",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BBauG",
+    "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
@@ -32104,6 +32140,15 @@
   },
   {
     "source": "de-bund/BEVVG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BEVVG",
     "target": "de-bund/BEGTPG",
     "type": "explicit",
     "weight": 1.0,
@@ -36631,6 +36676,15 @@
   },
   {
     "source": "de-bund/BImSchG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BImSchG",
     "target": "de-bund/AO 1977",
     "type": "explicit",
     "weight": 1.0,
@@ -37201,7 +37255,7 @@
     "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
-    "count": 1,
+    "count": 2,
     "valid_from": null,
     "valid_to": null
   },
@@ -37823,6 +37877,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 3,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BImSchV 34",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
@@ -39262,7 +39325,7 @@
     "target": "de-bund/RheinSchPersEV 2023",
     "type": "explicit",
     "weight": 1.0,
-    "count": 4,
+    "count": 7,
     "valid_from": null,
     "valid_to": null
   },
@@ -39673,6 +39736,15 @@
   },
   {
     "source": "de-bund/BinSchStrO 2012",
+    "target": "de-bund/RheinSchPersEV 2023",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BinSchStrO 2012",
     "target": "de-bund/RheinSchPersV 2023",
     "type": "explicit",
     "weight": 1.0,
@@ -39920,6 +39992,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 3,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BinSchUO 2018",
+    "target": "de-bund/RheinSchPersEV 2023",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
@@ -43285,7 +43366,16 @@
     "target": "de-bund/BDG",
     "type": "explicit",
     "weight": 1.0,
-    "count": 7,
+    "count": 6,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BMFBDGAnO 2020",
+    "target": "de-bund/BMFBDGAnO 2024",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
@@ -43312,7 +43402,7 @@
     "target": "de-bund/BDG",
     "type": "explicit",
     "weight": 1.0,
-    "count": 7,
+    "count": 6,
     "valid_from": null,
     "valid_to": null
   },
@@ -44185,7 +44275,7 @@
     "target": "de-bund/BDG",
     "type": "explicit",
     "weight": 1.0,
-    "count": 8,
+    "count": 7,
     "valid_from": null,
     "valid_to": null
   },
@@ -44744,6 +44834,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 9,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BMinWKBDGAnO",
+    "target": "de-bund/BMWiTWidAnO 2009",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
@@ -47228,6 +47327,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 5,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BNichtrSchG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
     "valid_from": null,
     "valid_to": null
   },
@@ -51827,6 +51935,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/BSWAG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 4,
     "valid_from": null,
     "valid_to": null
   },
@@ -58519,6 +58636,15 @@
   },
   {
     "source": "de-bund/DBGrG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/DBGrG",
     "target": "de-bund/ArbGG",
     "type": "explicit",
     "weight": 1.0,
@@ -59540,6 +59666,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 9,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/DelegationsAnO BEV",
+    "target": "de-bund/BEBeamtAnO 1999",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
@@ -62968,7 +63103,7 @@
     "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
-    "count": 122,
+    "count": 123,
     "valid_from": null,
     "valid_to": null
   },
@@ -63378,6 +63513,15 @@
     "valid_to": null
   },
   {
+    "source": "de-bund/EBArbSchV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
     "source": "de-bund/EbertStiftG",
     "target": "de-bund/ÜblG 3",
     "type": "explicit",
@@ -63676,6 +63820,15 @@
   },
   {
     "source": "de-bund/EBO",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 3,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EBO",
     "target": "de-bund/BGG",
     "type": "explicit",
     "weight": 1.0,
@@ -63770,6 +63923,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EBV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
     "valid_from": null,
     "valid_to": null
   },
@@ -64625,6 +64787,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EFPV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
     "valid_from": null,
     "valid_to": null
   },
@@ -65669,6 +65840,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 3,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EIGV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 14,
     "valid_from": null,
     "valid_to": null
   },
@@ -70363,6 +70543,15 @@
   },
   {
     "source": "de-bund/ENeuOG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/ENeuOG",
     "target": "de-bund/BBahnG",
     "type": "explicit",
     "weight": 1.0,
@@ -72226,6 +72415,15 @@
   },
   {
     "source": "de-bund/EnWG 2005",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 4,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EnWG 2005",
     "target": "de-bund/USchadG",
     "type": "explicit",
     "weight": 1.0,
@@ -72446,6 +72644,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 10,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EPSV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 3,
     "valid_from": null,
     "valid_to": null
   },
@@ -72766,6 +72973,15 @@
   },
   {
     "source": "de-bund/ErbStG 1974",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/ErbStG 1974",
     "target": "de-bund/VAG 2016",
     "type": "explicit",
     "weight": 1.0,
@@ -72955,6 +73171,15 @@
   },
   {
     "source": "de-bund/EReg-BGebV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EReg-BGebV",
     "target": "de-bund/AGebV",
     "type": "explicit",
     "weight": 1.0,
@@ -72995,6 +73220,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 44,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/ERegG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 11,
     "valid_from": null,
     "valid_to": null
   },
@@ -74332,6 +74566,15 @@
   },
   {
     "source": "de-bund/ESBO",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 3,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/ESBO",
     "target": "de-bund/BPolG",
     "type": "explicit",
     "weight": 1.0,
@@ -74372,6 +74615,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/ESiV 2020",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 10,
     "valid_from": null,
     "valid_to": null
   },
@@ -75587,6 +75839,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EStG",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 25,
     "valid_from": null,
     "valid_to": null
   },
@@ -77283,6 +77544,15 @@
     "valid_to": null
   },
   {
+    "source": "de-bund/EUV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 4,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
     "source": "de-bund/EuVtrÜbkProtG",
     "target": "de-bund/BGBEG",
     "type": "explicit",
@@ -77735,6 +78005,15 @@
   {
     "source": "de-bund/EVerkSiV",
     "target": "de-bund/WiStrG 1954",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/EVO 2023",
+    "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
@@ -80564,6 +80843,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/FehmarnbeltqVtrG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
     "valid_from": null,
     "valid_to": null
   },
@@ -86585,6 +86873,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 16,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/FMStFG",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 4,
     "valid_from": null,
     "valid_to": null
   },
@@ -100414,6 +100711,15 @@
   },
   {
     "source": "de-bund/GrEStG 1983",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/GrEStG 1983",
     "target": "de-bund/WoEigG",
     "type": "explicit",
     "weight": 1.0,
@@ -102440,6 +102746,15 @@
   {
     "source": "de-bund/GWB",
     "target": "de-bund/AÜG",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/GWB",
+    "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
@@ -112403,6 +112718,15 @@
   {
     "source": "de-bund/InvHSG",
     "target": "de-bund/KStG 1977",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/InvKG",
+    "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
@@ -124007,6 +124331,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 7,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/KStG 1977",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 24,
     "valid_from": null,
     "valid_to": null
   },
@@ -136773,6 +137106,15 @@
     "valid_to": null
   },
   {
+    "source": "de-bund/MitbestBeiG",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
     "source": "de-bund/MitbestG",
     "target": "de-bund/AktG",
     "type": "explicit",
@@ -142092,6 +142434,15 @@
     "valid_to": null
   },
   {
+    "source": "de-bund/OrdenErl4ÄndErl 2009",
+    "target": "de-bund/GoetheMedStat 2008",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
     "source": "de-bund/OrdenErl 2",
     "target": "de-bund/OrdenG",
     "type": "explicit",
@@ -145487,6 +145838,15 @@
   {
     "source": "de-bund/PBefAusglV",
     "target": "de-bund/UStG 1980",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/PBefG",
+    "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
@@ -156160,6 +156520,15 @@
   },
   {
     "source": "de-bund/RegG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/RegG",
     "target": "de-bund/ERegG",
     "type": "explicit",
     "weight": 1.0,
@@ -163913,6 +164282,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/SchlärmschG 2024",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
@@ -175240,6 +175618,15 @@
   },
   {
     "source": "de-bund/SGB 9 2018",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/SGB 9 2018",
     "target": "de-bund/AGG",
     "type": "explicit",
     "weight": 1.0,
@@ -175655,6 +176042,15 @@
   {
     "source": "de-bund/SGBXIVBSchAV",
     "target": "de-bund/SvEV",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/SGFFG",
+    "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
     "count": 1,
@@ -178723,6 +179119,15 @@
   },
   {
     "source": "de-bund/SpFV",
+    "target": "de-bund/RheinSchPersEV 2023",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/SpFV",
     "target": "de-bund/SportSeeSchV",
     "type": "explicit",
     "weight": 1.0,
@@ -178844,6 +179249,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/SpitzSignalV",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
@@ -180635,6 +181049,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 3,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/StAuskV",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
@@ -186283,6 +186706,15 @@
   },
   {
     "source": "de-bund/StVG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/StVG",
     "target": "de-bund/AO 1977",
     "type": "explicit",
     "weight": 1.0,
@@ -191567,6 +191999,15 @@
   {
     "source": "de-bund/TfPV",
     "target": "de-bund/TfV",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 10,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/TfV",
+    "target": "de-bund/AEG 1994",
     "type": "explicit",
     "weight": 1.0,
     "count": 10,
@@ -197532,6 +197973,15 @@
     "valid_to": null
   },
   {
+    "source": "de-bund/UmwStG2006§27Abs15V",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
     "source": "de-bund/UmwStG 1995",
     "target": "de-bund/BerlinFG",
     "type": "explicit",
@@ -197591,6 +198041,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 12,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/UmwStG 1995",
+    "target": "de-bund/UmwStG 2006",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 2,
     "valid_from": null,
     "valid_to": null
   },
@@ -199738,6 +200197,15 @@
   },
   {
     "source": "de-bund/UVPG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/UVPG",
     "target": "de-bund/AltholzV",
     "type": "explicit",
     "weight": 1.0,
@@ -201592,6 +202060,15 @@
   },
   {
     "source": "de-bund/VerkFlBerG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/VerkFlBerG",
     "target": "de-bund/BBauG",
     "type": "explicit",
     "weight": 1.0,
@@ -201884,6 +202361,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 6,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/VerkSiG",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 3,
     "valid_from": null,
     "valid_to": null
   },
@@ -206591,6 +207077,15 @@
     "type": "explicit",
     "weight": 1.0,
     "count": 2,
+    "valid_from": null,
+    "valid_to": null
+  },
+  {
+    "source": "de-bund/VwGO",
+    "target": "de-bund/AEG 1994",
+    "type": "explicit",
+    "weight": 1.0,
+    "count": 1,
     "valid_from": null,
     "valid_to": null
   },
