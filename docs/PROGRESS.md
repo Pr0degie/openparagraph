@@ -9,20 +9,26 @@
 ---
 
 ## Current stage
-**Sporen-Vision steht mit echten Daten** (ADR 011 + 012). Die Pipeline lief unter
-Windows komplett durch, `/data` ist der neue Stand (auf `feat/spore-cloud`
-gepusht, `main` unberührt): 24.694 Verweise, jedes Gesetz mit `in_degree`, `z`
-und Platz auf der flachen
-Karte (`fx`/`fy`). Das Frontend hat Regler für das Aussehen, drei Ansichten
-(2D / 2,5D / 3D) und die Darstellung Licht oder Kugel. Ein voller Lauf dauert
-7:23 statt 21 min (Stufe 12: 1:51 statt 14:19) und ist jetzt reproduzierbar.
-Offen: Tobis Blick auf Desktop und Handy; danach entscheidet er, wann der Branch
-nach `main` geht. Stufe 5 (Zeitachse) ist als „Wachsen"-Regler angefangen,
-Versionen/Diffs sind offen.
+**Sporen-Vision steht mit echten Daten** (ADR 011, 012, 013). Die Pipeline lief
+unter Windows komplett durch; `/data` ist der neue Stand, auf `feat/spore-cloud`
+gepusht, `main` unberührt: 6.153 Gesetze, 24.694 Verweise, jedes Gesetz mit
+`in_degree`, `z` und Platz auf der flachen Karte (`fx`/`fy`). Das Frontend hat
+Regler für das Aussehen, drei Ansichten (2D / 2,5D / 3D) und die Darstellung
+Licht oder Kugel. Ein voller Lauf dauert 7:23 statt 21 min und ist
+reproduzierbar. Alles grün: pytest 258, `ruff check .`, `pnpm build`,
+`pnpm lint`, `pnpm test`. Offen: Tobis Blick auf Desktop und Handy; danach
+entscheidet er, wann der Branch nach `main` geht. Stufe 5 (Zeitachse) ist als
+„Wachsen"-Regler angefangen, Versionen/Diffs sind offen.
 
 ## Last session
 2026-12-09 (abends, Windows). **Erster voller Lauf mit dem neuen Stand, Ergebnis
-geprüft, Frontend um Regler und Ansichten erweitert.**
+geprüft, Pipeline schnell und reproduzierbar gemacht (ADR 013), Frontend um
+Regler, Ansichten und Kugel-Darstellung erweitert.**
+
+So startet man: `cd pipeline; uv sync; uv run snakemake --cores all bundle`
+(nach Code-Änderungen ohne `--forcerun`), `uv run pytest`; `cd web;
+pnpm install; pnpm dev` (http://localhost:5173, im WLAN über die Netzwerk-
+Adresse, die Vite ausgibt), `pnpm test` nach Änderungen an den Shadern.
 
 **Pipeline-Lauf (Stufen 02–15, 21 min; danach noch dreimal ab 12 bzw. 07):**
 - `kurzue` heißt im GII-XML wirklich so (geprüft an `aufenthg_2004.xml`); 2.546
@@ -30,8 +36,9 @@ geprüft, Frontend um Regler und Ansichten erweitert.**
 - Keine „unreadable"-Zeile in Stufe 07. `nodes.json`: 6.153 Knoten, alle mit
   `in_degree`, `z`, `fx` und `fy`.
 - Kanten: 24.677 im ersten Lauf, 24.423 nach dem Matcher-Fix, 24.639 mit der
-  Kurztitel-Regel, **24.694** mit der Fassungs-Regel (alles siehe unten). Eingehend: GG 547, BBiG 526,
-  ÜblG 3 502 (Berlin-Klausel), BGB 471, ZPO 415, EinigVtr 200, AufenthG 146.
+  Kurztitel-Regel, **24.694** mit der Fassungs-Regel (alles siehe unten).
+  Eingehend: GG 547, BBiG 526, ÜblG 3 502 (Berlin-Klausel), BGB 471, ZPO 415,
+  EinigVtr 200, AufenthG 146.
 - Stichprobe: 30 zufällige Kanten mit Fundstelle von Hand geprüft, 30 Ziele
   richtig. Ein Grenzfall: EnSiG zitiert die Rohrfernleitungsverordnung von 2002,
   der Knoten ist die gleichnamige Nachfolgerin `RohrFLtgV 2026`.
@@ -300,8 +307,11 @@ Key decisions:
    und PR #1 schließen. Tobi am 09.12.: „braucht kein PR, ich bin solo", aber
    „vorerst auf den Branch pushen, mir gefällt, dass ich noch hin und her
    switchen kann" — also erst auf sein Wort.
-3. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren) oder
-   Gesetzestext in der Karte.
+3. Danach zur Wahl: echte lokale Physik (Sporen ziehen, Nachbarn reagieren),
+   Gesetzestext in der Karte, oder die Zeitachse (Stufe 5).
+4. Kleine offene Entscheidungen bei Tobi: Embeddings auf die GPU (2 min
+   schneller, aber Rechner und CI weichen dann ab — ADR 013)? Sollen die 340
+   Münz-Bekanntmachungen drin bleiben?
 
 ## Open questions / parked thoughts
 - Münz-Bekanntmachungen: 340 von 6.153 Knoten, 238 zitieren das MünzG, 234
