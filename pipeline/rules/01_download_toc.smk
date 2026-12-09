@@ -27,4 +27,4 @@ rule download_toc:
         _log.info("TOC: %d laws", len(toc))
 
         Path(output[0]).parent.mkdir(parents=True, exist_ok=True)
-        Path(output[0]).write_text(json.dumps(toc, indent=2, ensure_ascii=False))
+        Path(output[0]).write_text(json.dumps(toc, indent=2, ensure_ascii=False), encoding="utf-8")

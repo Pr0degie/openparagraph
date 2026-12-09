@@ -22,7 +22,7 @@ rule embed:
 
         _log = logging.getLogger("stage09")
 
-        classified = json.loads(Path(input.classified).read_text())
+        classified = json.loads(Path(input.classified).read_text(encoding="utf-8"))
         slugs, texts = texts_for_embedding(classified)
 
         _log.info("Embedding %d laws with model %s", len(texts), config["embeddings"]["model"])

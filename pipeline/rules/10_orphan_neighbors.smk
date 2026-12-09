@@ -22,7 +22,7 @@ rule orphan_neighbors:
 
         _log = logging.getLogger("stage10")
 
-        classified = json.loads(Path(input.classified).read_text())
+        classified = json.loads(Path(input.classified).read_text(encoding="utf-8"))
         emb = np.load(input.embeddings)
 
         slugs, _ = texts_for_embedding(classified)
@@ -44,5 +44,6 @@ rule orphan_neighbors:
         _log.info("Emitted %d soft edges (%d orphans × up to %d each)", len(soft_edges), len(o_idxs), k)
 
         Path(output.soft).write_text(
-            json.dumps(soft_edges, indent=2, ensure_ascii=False)
+            json.dumps(soft_edges, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )

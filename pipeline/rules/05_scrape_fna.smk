@@ -44,10 +44,10 @@ rule scrape_fna:
         # ── Entry extraction (cached) ────────────────────────────────────────
         if entries_path.exists():
             _log.info("Loading cached PDF entries from %s", entries_path)
-            entries = json.loads(entries_path.read_text())
+            entries = json.loads(entries_path.read_text(encoding="utf-8"))
         else:
             entries = extract_entries_from_pdf(pdf_path)
-            entries_path.write_text(json.dumps(entries, ensure_ascii=False))
+            entries_path.write_text(json.dumps(entries, ensure_ascii=False), encoding="utf-8")
 
         _log.info("%d FNA-coded entries loaded", len(entries))
 
@@ -56,12 +56,13 @@ rule scrape_fna:
         _log.info("Join maps: by_title=%d  by_abbr=%d", len(by_title), len(by_abbr))
 
         # ── Join to GII corpus ───────────────────────────────────────────────
-        toc = json.loads(Path(input.toc).read_text())
-        slug_table = json.loads(Path(input.slug_table).read_text())
+        toc = json.loads(Path(input.toc).read_text(encoding="utf-8"))
+        slug_table = json.loads(Path(input.slug_table).read_text(encoding="utf-8"))
 
         fna_map = join_fna(slug_table, toc, by_title, by_abbr)
 
         Path(output.fna_map).write_text(
-            json.dumps(fna_map, indent=2, ensure_ascii=False)
+            json.dumps(fna_map, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )
         _log.info("fna_map written: %d entries", len(fna_map))

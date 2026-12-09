@@ -28,7 +28,7 @@ rule download_laws:
         from src.gii_parser import parse_law
 
         _log = logging.getLogger("stage02")
-        toc: dict = json.loads(Path(input[0]).read_text())
+        toc: dict = json.loads(Path(input[0]).read_text(encoding="utf-8"))
         xml_dir = Path(output.laws_xml)
         xml_dir.mkdir(parents=True, exist_ok=True)
 
@@ -81,5 +81,6 @@ rule download_laws:
 
         _log.info("slug_table: %d / %d laws have jurabk or langue", len(slug_table), total)
         Path(output.slug_table).write_text(
-            json.dumps(slug_table, indent=2, ensure_ascii=False)
+            json.dumps(slug_table, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )

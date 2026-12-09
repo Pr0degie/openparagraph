@@ -24,7 +24,7 @@ rule classify:
 
         _log = logging.getLogger("stage06")
 
-        fna_map: dict = json.loads(Path(input.fna).read_text())
+        fna_map: dict = json.loads(Path(input.fna).read_text(encoding="utf-8"))
         laws_dir = Path(input.laws)
         json_files = sorted(laws_dir.glob("*.json"))
         _log.info("Classifying %d laws", len(json_files))
@@ -34,7 +34,7 @@ rule classify:
 
         def process_one(json_path: Path) -> None:
             slug = json_path.stem
-            law_dict = json.loads(json_path.read_text())
+            law_dict = json.loads(json_path.read_text(encoding="utf-8"))
             fna_code = fna_map.get(slug)
             record = classify_law(slug, law_dict, fna_code)
             with lock:
@@ -60,5 +60,6 @@ rule classify:
         )
 
         Path(output[0]).write_text(
-            json.dumps(classified, indent=2, ensure_ascii=False)
+            json.dumps(classified, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )

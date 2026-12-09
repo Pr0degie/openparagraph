@@ -24,9 +24,9 @@ rule color:
 
         _log = logging.getLogger("stage13")
 
-        nodes  = json.loads(Path(input.nodes).read_text())
-        layout = json.loads(Path(input.layout).read_text())
-        edges  = json.loads(Path(input.edges).read_text())
+        nodes  = json.loads(Path(input.nodes).read_text(encoding="utf-8"))
+        layout = json.loads(Path(input.layout).read_text(encoding="utf-8"))
+        edges  = json.loads(Path(input.edges).read_text(encoding="utf-8"))
 
         _log.info("Loaded %d nodes, %d layout entries, %d edges", len(nodes), len(layout), len(edges))
 
@@ -41,10 +41,11 @@ rule color:
 
         nodes_path = Path(output.nodes)
         nodes_path.parent.mkdir(parents=True, exist_ok=True)
-        nodes_path.write_text(json.dumps(nodes, indent=2, ensure_ascii=False))
+        nodes_path.write_text(json.dumps(nodes, indent=2, ensure_ascii=False), encoding="utf-8")
 
         taxonomy_path = Path(output.taxonomy)
         taxonomy_path.parent.mkdir(parents=True, exist_ok=True)
         taxonomy_path.write_text(
-            json.dumps(build_meta_taxonomy(), indent=2, ensure_ascii=False)
+            json.dumps(build_meta_taxonomy(), indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )

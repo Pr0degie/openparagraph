@@ -30,8 +30,8 @@ rule extract_refs:
 
         _log = logging.getLogger("stage07")
 
-        slug_table = json.loads(Path(input.slug_table).read_text())
-        toc = json.loads(Path(input.toc).read_text())
+        slug_table = json.loads(Path(input.slug_table).read_text(encoding="utf-8"))
+        toc = json.loads(Path(input.toc).read_text(encoding="utf-8"))
         index = build_index(laws_for_index(slug_table, toc))
         _log.info(
             "matcher index: %d keys (%d ambiguous names dropped)",
@@ -42,7 +42,7 @@ rule extract_refs:
         all_refs: list[dict] = []
         for done, path in enumerate(json_files, start=1):
             try:
-                law = json.loads(path.read_text())
+                law = json.loads(path.read_text(encoding="utf-8"))
             except Exception as exc:
                 _log.warning("unreadable %s: %s — skipped", path.name, exc)
                 continue
@@ -52,4 +52,4 @@ rule extract_refs:
                 _log.info("processed %d / %d (%d pairs so far)", done, len(json_files), len(all_refs))
 
         _log.info("extract_refs complete: %d pairs from %d laws", len(all_refs), len(json_files))
-        Path(output[0]).write_text(json.dumps(all_refs, ensure_ascii=False))
+        Path(output[0]).write_text(json.dumps(all_refs, ensure_ascii=False), encoding="utf-8")

@@ -24,8 +24,8 @@ rule layout:
 
         _log = logging.getLogger("stage12")
 
-        nodes = json.loads(Path(input.nodes).read_text())
-        edges = json.loads(Path(input.edges).read_text())
+        nodes = json.loads(Path(input.nodes).read_text(encoding="utf-8"))
+        edges = json.loads(Path(input.edges).read_text(encoding="utf-8"))
 
         _log.info("Running FA2 on %d nodes, %d edges", len(nodes), len(edges))
 
@@ -53,7 +53,7 @@ rule layout:
             from src.layout_builder import pca_z
             from src.graph_builder import node_id
 
-            classified = json.loads(Path(input.classified).read_text())
+            classified = json.loads(Path(input.classified).read_text(encoding="utf-8"))
             emb = np.load(input.embeddings)
             sorted_slugs = sorted(classified.keys())   # matches embeddings row order
             if emb.shape[0] != len(sorted_slugs):
@@ -84,5 +84,6 @@ rule layout:
         layout_path = Path(output.layout)
         layout_path.parent.mkdir(parents=True, exist_ok=True)
         layout_path.write_text(
-            json.dumps(positions, indent=2, ensure_ascii=False)
+            json.dumps(positions, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )

@@ -25,8 +25,8 @@ rule resolve_refs:
 
         _log = logging.getLogger("stage08")
 
-        refs = json.loads(Path(input.refs).read_text())
-        slug_table = json.loads(Path(input.slug_table).read_text())
+        refs = json.loads(Path(input.refs).read_text(encoding="utf-8"))
+        slug_table = json.loads(Path(input.slug_table).read_text(encoding="utf-8"))
 
         edges, resolver, stats = build_edges_and_resolver(
             refs, slug_table, config["jurisdiction"]
@@ -38,10 +38,12 @@ rule resolve_refs:
         )
 
         Path(output.edges_struct).write_text(
-            json.dumps(edges, indent=2, ensure_ascii=False)
+            json.dumps(edges, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )
         resolver_path = Path(output.resolver)
         resolver_path.parent.mkdir(parents=True, exist_ok=True)
         resolver_path.write_text(
-            json.dumps(resolver, indent=2, ensure_ascii=False)
+            json.dumps(resolver, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )

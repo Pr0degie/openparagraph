@@ -44,6 +44,11 @@ zitiert).
   angeschaut (headless, Handy-Viewport).
 - **Nicht gelaufen:** die Pipeline Ende-zu-Ende gegen GII (Stufen 01–06, 09, 10,
   15) und das Frontend auf einem echten Gerät.
+- **Erster Lauf unter Windows (Tobi, gleicher Tag):** Stufen 07–15 liefen durch,
+  aber Stufe 07 übersprang ~115 Gesetze (`'charmap' codec can't decode`), weil
+  `read_text()` ohne Encoding unter Windows cp1252 nimmt. Behoben: alle
+  Text-Zugriffe der Pipeline nennen jetzt UTF-8, `tests/test_utf8_io.py` hält das
+  fest. Der Lauf muss ab Stufe 07 wiederholt werden.
 - `pipeline/uv.lock` ist nicht aktualisiert (enthält noch refex + pebble) — der
   nächste `uv sync` zieht es nach.
 

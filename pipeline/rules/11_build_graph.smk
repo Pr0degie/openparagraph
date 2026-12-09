@@ -24,9 +24,9 @@ rule build_graph:
 
         _log = logging.getLogger("stage11")
 
-        classified  = json.loads(Path(input.classified).read_text())
-        edges_hard  = json.loads(Path(input.edges_struct).read_text())
-        edges_soft  = json.loads(Path(input.edges_soft).read_text())
+        classified  = json.loads(Path(input.classified).read_text(encoding="utf-8"))
+        edges_hard  = json.loads(Path(input.edges_struct).read_text(encoding="utf-8"))
+        edges_soft  = json.loads(Path(input.edges_soft).read_text(encoding="utf-8"))
         edges_raw   = edges_hard + edges_soft
 
         _log.info(
@@ -45,11 +45,13 @@ rule build_graph:
         )
 
         Path(output.nodes).write_text(
-            json.dumps(nodes, indent=2, ensure_ascii=False)
+            json.dumps(nodes, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )
 
         edges_path = Path(output.edges)
         edges_path.parent.mkdir(parents=True, exist_ok=True)
         edges_path.write_text(
-            json.dumps(edges, indent=2, ensure_ascii=False)
+            json.dumps(edges, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )
