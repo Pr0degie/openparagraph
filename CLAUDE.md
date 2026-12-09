@@ -20,6 +20,7 @@ Don't start touching files until that handshake is done.
 
 | File | When to read |
 |---|---|
+| `docs/VISION.md` | When a task touches what the product should be or feel like, or before proposing a new feature. Holds Tobi's original idea and the product decisions. |
 | `ARCHITECTURE.md` | Only when the task touches design. Skim the relevant section; don't re-read top to bottom. |
 | `ROADMAP.md` | When transitioning into a new stage, or when the user asks "what's the goal of Stufe X?" |
 | Older ADRs in `docs/decisions/` | When working in the area they cover (e.g. reading `003-layout-stability.md` before touching layout code) |
