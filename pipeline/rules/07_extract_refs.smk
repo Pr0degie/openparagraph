@@ -5,8 +5,9 @@
 # Output: build/refs_raw.json    (one record per source → target pair)
 #
 # The matcher looks up known law names in the text (src/ref_matcher.py). It is
-# plain dictionary matching — the whole corpus takes well under a minute on one
-# core, so there is no worker pool and nothing that can hang.
+# plain dictionary matching, about 40 s for the whole corpus on one core. The
+# laws are independent of each other, so they are spread over worker
+# processes; the records come back in file order either way.
 
 rule extract_refs:
     input:
@@ -15,6 +16,7 @@ rule extract_refs:
         toc="build/toc.json",
         code=code("ref_matcher"),
     output: "build/refs_raw.json"
+    threads: 8
     run:
         import json
         import logging
@@ -22,12 +24,7 @@ rule extract_refs:
         from pathlib import Path
 
         sys.path.insert(0, str(Path(workflow.snakefile).parent))
-        from src.ref_matcher import (
-            build_index,
-            extract_law_refs,
-            laws_for_index,
-            strip_tags,
-        )
+        from src.ref_matcher import build_index, laws_for_index, match_law_files
 
         _log = logging.getLogger("stage07")
 
@@ -39,18 +36,10 @@ rule extract_refs:
             index.key_count, index.ambiguous,
         )
 
-        json_files = sorted(Path(input.laws).glob("*.json"))
-        all_refs: list[dict] = []
-        for done, path in enumerate(json_files, start=1):
-            try:
-                law = json.loads(path.read_text(encoding="utf-8"))
-            except Exception as exc:
-                _log.warning("unreadable %s: %s — skipped", path.name, exc)
-                continue
-            texts = [strip_tags(n.get("text_xml") or "") for n in law.get("norms", [])]
-            all_refs.extend(extract_law_refs(path.stem, texts, index))
-            if done % 1000 == 0:
-                _log.info("processed %d / %d (%d pairs so far)", done, len(json_files), len(all_refs))
+        json_files = sorted(Path(input.laws).glob("*.json"), key=lambda p: p.name)
+        all_refs, unreadable = match_law_files(json_files, index, workers=threads)
+        for name, error in unreadable:
+            _log.warning("unreadable %s: %s — skipped", name, error)
 
         _log.info("extract_refs complete: %d pairs from %d laws", len(all_refs), len(json_files))
         Path(output[0]).write_text(json.dumps(all_refs, ensure_ascii=False), encoding="utf-8")

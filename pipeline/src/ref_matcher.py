@@ -20,8 +20,11 @@ Everything here is pure and deterministic; the Snakemake rules only do I/O.
 """
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 # ── tokens and stems ──────────────────────────────────────────────────────────
 
@@ -464,3 +467,52 @@ def build_edges_and_resolver(
         "targets": len({e["target"] for e in edges}),
     }
     return edges, resolver, stats
+
+
+# ── the whole corpus, on several cores ────────────────────────────────────────
+
+_worker_index: MatcherIndex | None = None
+
+
+def _set_worker_index(index: MatcherIndex) -> None:
+    global _worker_index
+    _worker_index = index
+
+
+def _refs_of_law_file(path: str) -> list[dict] | str:
+    """Stage 07 for one parsed law; a file that cannot be read comes back as the error text."""
+    try:
+        law = json.loads(Path(path).read_text(encoding="utf-8"))
+    except Exception as exc:  # dirty input must not stop the run
+        return str(exc)
+    texts = [strip_tags(n.get("text_xml") or "") for n in law.get("norms", [])]
+    return extract_law_refs(Path(path).stem, texts, _worker_index)
+
+
+def match_law_files(
+    paths: list, index: MatcherIndex, workers: int = 1
+) -> tuple[list[dict], list[tuple[str, str]]]:
+    """Find the references of every parsed law in `paths`.
+
+    Returns the records in the order of `paths`, whatever the number of
+    workers, plus [(file name, error)] for files that could not be read.
+    Each worker process gets the index once, when it starts.
+    """
+    names = [str(p) for p in paths]
+    if workers <= 1 or len(names) < 2:
+        _set_worker_index(index)
+        results = [_refs_of_law_file(name) for name in names]
+    else:
+        with ProcessPoolExecutor(
+            max_workers=workers, initializer=_set_worker_index, initargs=(index,)
+        ) as pool:
+            results = list(pool.map(_refs_of_law_file, names, chunksize=64))
+
+    refs: list[dict] = []
+    unreadable: list[tuple[str, str]] = []
+    for name, result in zip(names, results):
+        if isinstance(result, str):
+            unreadable.append((Path(name).name, result))
+        else:
+            refs.extend(result)
+    return refs, unreadable

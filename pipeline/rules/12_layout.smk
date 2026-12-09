@@ -55,10 +55,17 @@ rule layout:
         if flat_cfg.get("enabled"):
             from src.layout_builder import relax_flat
 
+            from concurrent.futures import ThreadPoolExecutor
+
             flat_params = {k: v for k, v in flat_cfg.items() if k != "enabled"}
             _log.info("Relaxing %d nodes in the plane (%s)", len(positions), flat_params)
             sizes = {n["id"]: n.get("size", 0.0) for n in nodes}
-            flat = relax_flat(positions, edges, sizes, **flat_params)
+            # It only needs the FA2 x/y, so it runs alongside the z axis and the
+            # 3D relaxation below instead of before them. Its own copy of the
+            # coordinates: `positions` is about to gain a z and be replaced.
+            fa2_xy = {nid: {"x": p["x"], "y": p["y"]} for nid, p in positions.items()}
+            side = ThreadPoolExecutor(max_workers=1)
+            flat = side.submit(relax_flat, fa2_xy, edges, sizes, **flat_params)
 
         # Optional semantic z-axis for the 3D / 2.5D frontend views.
         if cfg.get("dimensions", 2) == 3 and cfg.get("z_source") == "pca-embeddings":
@@ -95,6 +102,8 @@ rule layout:
             positions = relax_3d(positions, edges, **params)
 
         if flat is not None:
+            flat = flat.result()
+            side.shutdown()
             for nid, p in positions.items():
                 p["fx"] = flat[nid]["x"]
                 p["fy"] = flat[nid]["y"]

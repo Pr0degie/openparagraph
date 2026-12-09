@@ -1,6 +1,8 @@
 # openparagraph data pipeline
 # Snakemake DAG: official German law data -> static JSON for the frontend.
-# Run a full build with:   snakemake --cores 4 bundle
+# Run a full build with:   uv run snakemake --cores all bundle
+# (--cores caps every rule's threads: with 4, the download runs 4 connections
+# instead of its 8 and the reference matcher 4 worker processes instead of 8.)
 # Stages communicate only through files. Edit one stage -> only its downstream re-runs.
 #
 # This is a SKELETON. Each rule's shell/run body is a stub to be implemented

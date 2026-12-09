@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from src.ref_matcher import (
@@ -7,6 +9,7 @@ from src.ref_matcher import (
     find_refs,
     is_abbreviation,
     laws_for_index,
+    match_law_files,
     name_variants,
     normalize_sgb,
     split_year,
@@ -370,3 +373,34 @@ def test_same_year_versions_stay_ambiguous():
         "b": {"jurabk": "XyzG 2001", "names": ["Beispielverwaltungsgesetz"]},
     })
     assert find_refs("nach dem Beispielverwaltungsgesetz", idx) == []
+
+
+# ── stage 07 on several cores ────────────────────────────────────────────────
+
+def _write_laws(tmp_path):
+    laws = {
+        "zpo": ["Nach § 1 des Bürgerlichen Gesetzbuchs und Artikel 3 des Grundgesetzes."],
+        "bgb": ["Die Zivilprozessordnung bleibt unberührt.", "<P>§ 2 ZPO, § 5 SGB V</P>"],
+        "gg": ["Kein Verweis."],
+    }
+    paths = []
+    for slug, norms in laws.items():
+        path = tmp_path / f"{slug}.json"
+        path.write_text(json.dumps({"norms": [{"text_xml": t} for t in norms]}), encoding="utf-8")
+        paths.append(path)
+    broken = tmp_path / "kaputt.json"
+    broken.write_text("{ not json", encoding="utf-8")
+    return sorted(paths + [broken], key=lambda p: p.name)
+
+
+def test_match_law_files_reports_unreadable_files_and_goes_on(tmp_path, index):
+    refs, unreadable = match_law_files(_write_laws(tmp_path), index)
+    assert [name for name, _ in unreadable] == ["kaputt.json"]
+    assert {(r["source_slug"], r["target_slug"]) for r in refs} == {
+        ("bgb", "zpo"), ("bgb", "sgb_5"), ("zpo", "bgb"), ("zpo", "gg"),
+    }
+
+
+def test_match_law_files_gives_the_same_on_several_cores(tmp_path, index):
+    paths = _write_laws(tmp_path)
+    assert match_law_files(paths, index, workers=2) == match_law_files(paths, index, workers=1)

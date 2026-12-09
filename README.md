@@ -61,7 +61,7 @@ All inputs are official works free of copyright (`Gesetze sind amtliche Werke`):
 # Pipeline (Python, via uv)
 cd pipeline
 uv sync
-snakemake --cores 4 bundle      # builds /data from scratch
+uv run snakemake --cores all bundle   # builds /data from scratch
 
 # Frontend (via pnpm)
 cd web
