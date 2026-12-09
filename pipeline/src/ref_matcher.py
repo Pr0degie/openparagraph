@@ -150,7 +150,17 @@ def name_variants(title: str) -> list[str]:
     if not title:
         return []
     base = re.sub(r"\s+", " ", _PAREN_RE.sub("", title)).strip(" -–")
-    base = re.split(r"\s+-\s+", base)[0].strip()
+    # "Sozialgesetzbuch Sechstes Buch - Gesetzliche Rentenversicherung": the part
+    # before the dash is the name. In "Bundesministerium der Verteidigung -
+    # Arbeitsschutzgesetzanwendungsverordnung" it is an authority; used as the
+    # name, every mention of the ministry would count as a reference. Such a
+    # title is only citable as a whole.
+    head = re.split(r"\s+-\s+", base)[0].strip()
+    # stemmed as well, so "… des Vertrages über …" still counts as a name
+    if looks_like_law_name(head) or any(
+        stem(t).endswith(_LAW_SUFFIXES) for t in _TOKEN_RE.findall(head)
+    ):
+        base = head
     names = [base] if base else []
 
     m = re.match(r"(.+?)\s+für die Bundesrepublik Deutschland$", base)

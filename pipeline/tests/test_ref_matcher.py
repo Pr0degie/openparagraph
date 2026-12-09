@@ -286,3 +286,27 @@ def test_amtabk_is_matched_when_it_differs_from_jurabk():
 def test_missing_kurzue_and_amtabk_are_fine():
     idx = build_index(laws_for_index(GII_TABLE, {}))
     assert [s for s, _ in find_refs("§ 3 ZPO", idx)] == ["zpo"]
+
+
+# ── a title that starts with an authority, not with the law's name ───────────
+
+# Real kurzue of bmvg-arbschganwv. Reading the part before the dash as the name
+# made 254 laws that merely mention the ministry "cite" this regulation.
+BMVG_KURZUE = "Bundesministerium der Verteidigung -\nArbeitsschutzgesetzanwendungsverordnung"
+
+def test_authority_before_a_dash_is_not_a_law_name():
+    assert name_variants(BMVG_KURZUE) == [
+        "Bundesministerium der Verteidigung - Arbeitsschutzgesetzanwendungsverordnung"
+    ]
+
+def test_mentioning_the_ministry_is_not_a_reference():
+    idx = build_index({"bmvg-arbschganwv": {"jurabk": "BMVg-ArbSchGAnwV", "names": [BMVG_KURZUE]}})
+    assert find_refs("Das Bundesministerium der Verteidigung wird ermächtigt", idx) == []
+
+def test_law_name_before_a_dash_is_still_the_name():
+    title = "Sozialgesetzbuch (SGB) Sechstes Buch (VI) - Gesetzliche Rentenversicherung -"
+    assert name_variants(title) == ["Sozialgesetzbuch Sechstes Buch"]
+    # genitive in the head ("Vertrages") must not hide that it is a name
+    assert name_variants("Vereinbarung zur Auslegung des Vertrages - Einigungsvertrag") == [
+        "Vereinbarung zur Auslegung des Vertrages"
+    ]
