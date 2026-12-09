@@ -135,6 +135,7 @@ a painful schema migration when Landesrecht and EU law arrive.
   "repealed_at": null,                 // null = currently in force
   "x": 142.7, "y": -88.3,              // ForceAtlas2 output (union-graph coords)
   "z": 88.1,                           // optional semantic depth (PCA of embeddings); only when layout.dimensions=3
+  "fx": 12.4, "fy": -3.0,              // optional flat map for the 2D view, in frontend world units (layout.relax_flat)
   "color": "#4F8DFB",                  // resolved per §6 color logic
   "size": 24,                          // f(in_degree) — a law grows with the laws citing it
   "degree": 311,                       // explicit references touching this node (in + out)
@@ -167,7 +168,7 @@ meta.json              # toc, version index with timestamps
 
 ### Global indexes (`/data/_global/`)
 ```
-layout.json            # node id → {x, y}
+layout.json            # node id → {x, y[, z][, fx, fy]}
 search-index.json      # serialized FlexSearch
 meta-taxonomy.json     # classification scheme code → meta_cluster + color
 reference-resolver.json# "§ 433 BGB" → "de-bund/BGB" (for clickable refs)
@@ -210,6 +211,13 @@ edges) and the **semantic** graph (text similarity, soft edges, orphans only).
   dense to read in 3D. A short deterministic spring simulation in all three axes
   (`relax_3d`, d3-force semantics, exact repulsion) opens it into a cloud while
   keeping the FA2 neighbourhoods. See ADR 012.
+- **Flat map** (`layout.relax_flat`): the same simulation in the plane, starting
+  from the FA2 x/y, plus a collision force sized by how wide the frontend draws
+  each law (`spore_diameter`). It is what the 2D and 2.5D views show; pressing
+  the 3D cloud flat would pile laws on top of each other. Emitted as `fx`/`fy`.
+- FA2 runs **500 iterations**. Measured on the full graph, more buys nothing once
+  the relaxations follow: cited laws end up equally close together, and two
+  seeds at 2000 iterations differ more than 500 differs from 2000.
 - **Optional z-axis** (`layout.dimensions=3`): x/y stay the tuned FA2 map; z is a
   deterministic PCA component of the stage-09 embeddings (`pca_z`, z-scored ×
   `z_scale`), so every node — classified or orphan — gets a semantic depth. Feeds

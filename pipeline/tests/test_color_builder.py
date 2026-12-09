@@ -279,3 +279,10 @@ def test_build_meta_taxonomy_string_keys():
     tax = build_meta_taxonomy()
     for key in tax["FNA"]:
         assert isinstance(key, str)
+
+
+def test_merge_layout_copies_flat_map_when_present():
+    layout = {NODES[0]["id"]: {"x": 1.0, "y": 2.0, "z": 3.0, "fx": 4.0, "fy": 5.0}}
+    merged = merge_layout(NODES, layout)[0]
+    assert (merged["fx"], merged["fy"]) == (4.0, 5.0)
+    assert "fx" not in merge_layout(NODES, LAYOUT)[0]

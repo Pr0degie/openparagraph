@@ -175,17 +175,18 @@ def merge_layout(
     nodes: list[dict],
     layout: dict[str, dict],
 ) -> list[dict]:
-    """Copy x/y (and z, if present) from layout.json into each node.
+    """Copy x/y (and z and the flat map's fx/fy, if present) from layout.json into each node.
 
-    Missing entries get x=y=0. z is only added when the layout carries it, so
-    2D layouts (dimensions=2) produce byte-identical node output as before.
+    Missing entries get x=y=0. z, fx and fy are only added when the layout
+    carries them, so layouts without them produce the same node output as before.
     """
     out = []
     for node in nodes:
         entry = layout.get(node["id"], {})
         merged = {**node, "x": entry.get("x", 0.0), "y": entry.get("y", 0.0)}
-        if "z" in entry:
-            merged["z"] = entry["z"]
+        for key in ("z", "fx", "fy"):
+            if key in entry:
+                merged[key] = entry[key]
         out.append(merged)
     return out
 

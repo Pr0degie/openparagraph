@@ -3,7 +3,8 @@
 #         data/_global/edges.json      (Stage 11, hard + soft union)
 #         build/embeddings.npy         (Stage 09; only used when dimensions=3)
 #         build/laws_classified.json   (Stage 06; slug→node-id map for the z axis)
-# Output: data/_global/layout.json     {node_id: {x, y[, z]}} for every node
+# Output: data/_global/layout.json     {node_id: {x, y[, z][, fx, fy]}} for every node
+#         x/y/z is the 3D cloud, fx/fy the flat map for the 2D view.
 
 rule layout:
     input:
@@ -47,6 +48,17 @@ rule layout:
                   min(v["x"] for v in positions.values()),
                   max(v["x"] for v in positions.values()))
 
+        # Flat map for the 2D view, from the same FA2 coordinates (ADR 012).
+        flat = None
+        flat_cfg = cfg.get("relax_flat") or {}
+        if flat_cfg.get("enabled"):
+            from src.layout_builder import relax_flat
+
+            flat_params = {k: v for k, v in flat_cfg.items() if k != "enabled"}
+            _log.info("Relaxing %d nodes in the plane (%s)", len(positions), flat_params)
+            sizes = {n["id"]: n.get("size", 0.0) for n in nodes}
+            flat = relax_flat(positions, edges, sizes, **flat_params)
+
         # Optional semantic z-axis for the 3D / 2.5D frontend views.
         if cfg.get("dimensions", 2) == 3 and cfg.get("z_source") == "pca-embeddings":
             import numpy as np
@@ -80,6 +92,11 @@ rule layout:
             params = {k: v for k, v in relax.items() if k != "enabled"}
             _log.info("Relaxing %d nodes in 3D (%s)", len(positions), params)
             positions = relax_3d(positions, edges, **params)
+
+        if flat is not None:
+            for nid, p in positions.items():
+                p["fx"] = flat[nid]["x"]
+                p["fy"] = flat[nid]["y"]
 
         layout_path = Path(output.layout)
         layout_path.parent.mkdir(parents=True, exist_ok=True)

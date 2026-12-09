@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from src.layout_builder import build_nx_graph, pca_z, relax_3d
+from src.layout_builder import build_nx_graph, pca_z, relax_3d, relax_flat, spore_diameter
 
 # We test build_nx_graph (pure Python, no FA2) extensively.
 # run_layout is tested with a smoke test using a tiny graph + few iterations.
@@ -241,3 +241,44 @@ def test_relax_3d_stays_bounded_with_a_big_hub():
 
 def test_relax_3d_empty():
     assert relax_3d({}, []) == {}
+
+
+# ---------------------------------------------------------------------------
+# relax_flat — the flat map for the 2D view (ADR 012)
+# ---------------------------------------------------------------------------
+
+def _crowd(n=60):
+    """n laws on almost the same spot — the worst case for a flat map."""
+    rng = np.random.default_rng(3)
+    pts = rng.uniform(-1.0, 1.0, size=(n, 2))
+    return {f"n{i:02d}": {"x": float(p[0]), "y": float(p[1])} for i, p in enumerate(pts)}
+
+
+def test_relax_flat_returns_xy_for_every_node():
+    out = relax_flat(_crowd(), TOY_EDGES, {}, ticks=20)
+    assert set(out) == set(_crowd())
+    assert all(set(p) == {"x", "y"} for p in out.values())
+
+
+def test_relax_flat_is_deterministic():
+    sizes = {"n00": 30.0}
+    assert relax_flat(_crowd(), TOY_EDGES, sizes, ticks=30) == relax_flat(_crowd(), TOY_EDGES, sizes, ticks=30)
+
+
+def test_relax_flat_keeps_lights_from_covering_each_other():
+    # one big hub among small laws, all linked to it so the springs pull inwards
+    ids = sorted(_crowd())
+    sizes = {i: 2.0 for i in ids} | {"n00": 30.0}
+    edges = [{"source": i, "target": "n00", "type": "explicit"} for i in ids[1:]]
+    out = relax_flat(_crowd(), edges, sizes, ticks=200, radius=5.0)
+    P = np.array([[out[i]["x"], out[i]["y"]] for i in ids])
+    d = np.array([spore_diameter(sizes[i]) for i in ids])
+    dist = np.linalg.norm(P[:, None, :] - P[None, :, :], axis=2)
+    need = (d[:, None] + d[None, :]) / 2
+    np.fill_diagonal(dist, np.inf)
+    # no law sits inside the bright half of another one
+    assert (dist > 0.5 * need).all()
+
+
+def test_relax_flat_empty():
+    assert relax_flat({}, [], {}) == {}
