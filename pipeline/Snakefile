@@ -38,6 +38,7 @@ include: "rules/10_orphan_neighbors.smk"
 include: "rules/11_build_graph.smk"
 include: "rules/12_layout.smk"
 include: "rules/13_color.smk"
+include: "rules/14_render_texts.smk"
 include: "rules/15_search_index.smk"
 
 # ---------------------------------------------------------------------------
@@ -50,6 +51,7 @@ rule bundle:
         f"{DATA}/_global/layout.json",
         f"{DATA}/_global/search-index.json",
         f"{DATA}/_global/reference-resolver.json",
+        f"{DATA}/{JUR}/laws",
     output:
         touch(f"{DATA}/.bundle.done")
     run:
@@ -64,18 +66,9 @@ rule clone_history:
     shell: "echo 'TODO: shallow clone https://github.com/kmein/gesetze' && mkdir -p {output}"
 
 # ---------------------------------------------------------------------------
-# 14  Diff cache (base + forward patches)
-# ---------------------------------------------------------------------------
-rule diff_cache:
-    input:
-        history="build/gesetze_history",
-        laws="build/laws_parsed",
-    output: directory(f"{DATA}/{JUR}/laws")
-    run:
-        # per law: base.html + patches/<date>.diff (diff-match-patch)
-        pass
-
-# ---------------------------------------------------------------------------
+# 14  Law texts  →  rules/14_render_texts.smk
+#     (current text only; versions and patches from build/gesetze_history are
+#     Stufe 5 and will be a rule of their own)
 # 15  Search index  →  rules/15_search_index.smk
 # ---------------------------------------------------------------------------
 
