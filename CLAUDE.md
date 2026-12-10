@@ -90,6 +90,9 @@ ARCHITECTURE.md in the same change.**
 - References: go through `src/ref_matcher.py` (ADR 011) — it looks up the known
   law names and abbreviations in the text. Do not add a second extraction path
   and do not bring back `legal-reference-extraction`.
+- Law texts for the reader: go through `src/text_renderer.py` (ADR 015). It
+  builds HTML from a fixed list of tags and escapes all text — never pass source
+  markup through, the frontend inserts the result as markup.
 - Heavy stages (download, embed, layout) must cache so editing a downstream stage
   doesn't re-run them. Trust Snakemake's input/output declarations to do this.
 - Every rule lists the `src` modules it imports as inputs: `code=code("ref_matcher")`
@@ -111,6 +114,10 @@ ARCHITECTURE.md in the same change.**
   drift in the vertex shader, not a physics simulation; when motion is off the
   page must not render frames at rest. Older renderers are archived under
   `web/archive/`.
+- **Law text** (`web/src/reader.ts`, ADR 015): one static file per law, fetched
+  when the user opens it — never preload texts. The window is plain DOM placed
+  from `Cloud.onAnchor`; `innerHTML` is allowed there only for the pipeline's
+  rendered `html`.
 - **No `localStorage`/`sessionStorage`** assumptions for core data; the data is
   fetched static JSON. (Browser storage is fine for user prefs like theme.)
 - Keep all colors and sizing driven by the data (`color`, `size` on nodes) — the

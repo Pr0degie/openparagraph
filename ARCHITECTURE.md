@@ -127,6 +127,7 @@ a painful schema migration when Landesrecht and EU law arrive.
 ```jsonc
 {
   "id": "de-bund/BGB",
+  "slug": "bgb",                       // the source's key for the law; names its text file
   "jurisdiction": "DE-BUND",
   "jurabk": "BGB",
   "title": "Bürgerliches Gesetzbuch",
@@ -159,13 +160,25 @@ a painful schema migration when Landesrecht and EU law arrive.
 Edges may be cross-jurisdiction from day one (a DE law can reference
 `eu/CELEX:32016R0679`); the target simply won't resolve to a node until EU data exists.
 
-### Per-law detail (`/data/<jurisdiction>/laws/<id>/`)
+### Law text (`/data/<jurisdiction>/laws/<slug>.json`, one file per law)
+```jsonc
+{
+  "jurisdiction": "de-bund",
+  "slug": "bgb",
+  "source": "https://www.gesetze-im-internet.de/bgb/",   // the official page
+  "norms": [                                             // in the order of the law
+    { "level": 1, "label": "Buch 1", "title": "Allgemeiner Teil" },   // division heading
+    { "label": "§ 1", "title": "Beginn der Rechtsfähigkeit", "html": "<p>Die Rechtsfähigkeit …</p>" }
+  ]
+}
 ```
-base.html              # oldest captured version, rendered with data-ref-id spans
-patches/2021-06-12.diff # forward diff-match-patch patch per change
-patches/2022-01-03.diff
-meta.json              # toc, version index with timestamps
-```
+Fetched when a law is opened, never all at once (about 200 MB in total; half
+the laws are under 7 KB, the largest is 2.7 MB). `html` is built by the pipeline from a fixed set of tags with all
+text escaped, so the frontend may insert it as markup (ADR 015). This is the
+current text only.
+
+**Planned, not built:** versions per law (the oldest captured text plus forward
+diff-match-patch patches and a version index), next to these files.
 
 ### Global indexes (`/data/_global/`)
 ```
@@ -239,8 +252,12 @@ references read as fine mist rather than spaghetti, subtle node glow.
   rendered. The user can force it on or off.
 - **Tap a spore:** its references light up, everything else dims; a card shows name,
   domain, year and the laws citing it / cited by it (each a link that flies there).
-- **Full text (planned, not built yet):** rendered law text + table of contents in the card.
-- **Clickable references:** each `<span data-ref-id="…">` resolves via
+- **Full text:** "Text lesen" in the card opens a window with the law's text and a
+  jump list of its provisions (ADR 015). On a wide screen the picture moves left
+  and the window stands to the right of the law's light, following it; on a
+  narrow one it is a sheet over the lower part and the card makes way. The text
+  is one static file per law, fetched on opening.
+- **Clickable references (planned, not built yet):** each `<span data-ref-id="…">` resolves via
   `reference-resolver.json`; click → camera flies to the target node and selects it.
 - **Search:** substring match over abbreviation + title; picking a hit flies to it
   and selects it. (FlexSearch stays the plan once full text is searchable.)
@@ -261,7 +278,7 @@ references read as fine mist rather than spaghetti, subtle node glow.
                        (its own rule: a re-run of the download always fetches
                        everything again, a parser change must not cost that)
 03 clone_history       shallow-clone kmein/gesetze for git version history
-04 parse_laws          XML → structured Law objects (lxml); render base.html w/ ref spans
+04 parse_laws          XML → structured Law objects (lxml): provisions and division headings
 05 scrape_fna          BMJ FNA PDF parse (primary) + buzer enrichment (best-effort) → code→law mapping
 06 classify            attach FNA code + meta_cluster to each law
 07 extract_refs        match known law names + abbreviations in each law's text
@@ -273,7 +290,8 @@ references read as fine mist rather than spaghetti, subtle node glow.
 11 build_graph         assemble nodes + (hard + soft) edges; degree/in_degree from explicit refs only
 12 layout              fa2_modified on union graph → x/y (+ PCA z), then 3D relaxation (ADR 012)
 13 color               apply three-rule color logic
-14 diff_cache          per law: base.html + forward patches from git history
+14 render_texts        per law: GII markup → clean HTML → laws/<slug>.json (src/text_renderer.py,
+                       ADR 015). Versions and patches from git history: planned, a rule of its own
 15 search_index        FlexSearch serialize (title + short desc)
 16 bundle              write /data/**.json in final shapes
 17 validate            assert node/edge counts, no dangling resolver entries, schema check

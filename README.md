@@ -4,7 +4,7 @@
 cross-reference as an edge, laid out so that related laws cluster on their own —
 colored by legal domain, navigable through time.
 
-> Status: **in development** — pipeline and the 3D spore cloud work; time axis and full text are next. See [ROADMAP.md](./ROADMAP.md).
+> Status: **in development** — pipeline, the 3D spore cloud and reading a law's text work; clickable references and the time axis are next. See [ROADMAP.md](./ROADMAP.md).
 
 ---
 

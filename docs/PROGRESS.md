@@ -16,12 +16,58 @@ gepusht, `main` unberührt: 6.153 Gesetze, 24.694 Verweise, jedes Gesetz mit
 Regler für das Aussehen, drei Ansichten (2D / 2,5D / 3D) und die Darstellung
 Licht oder Kugel. Ein voller Lauf dauert rund 5:35 statt 21 min (7:23 gemessen,
 danach Embeddings auf der GPU: −1:49, noch nicht am Stück gemessen) und ist
-reproduzierbar. Alles grün: pytest 260, `ruff check .`, `pnpm build`,
-`pnpm lint`, `pnpm test`. Am Desktop von Tobi abgenommen; Handy steht aus.
+reproduzierbar. Die Wolke ist am Desktop von Tobi abgenommen; Handy steht aus.
+**Neu (ADR 015): Gesetzestext lesen** — Knopf „Text lesen" in der Karte öffnet
+ein Fenster neben dem Licht; die Texte liegen als eine Datei je Gesetz unter
+`data/de-bund/laws/` (198 MB). Das Fenster hat Tobi noch nicht gesehen.
+Alles grün: pytest 275, `ruff check .`, `pnpm build`, `pnpm lint`, `pnpm test`.
 Wann der Branch nach `main` geht, sagt Tobi. Stufe 5 (Zeitachse) ist als
 „Wachsen"-Regler angefangen, Versionen/Diffs sind offen.
 
 ## Last session
+2026-12-10 (Windows). **Gesetzestext im Fenster neben dem Licht (ADR 015).**
+
+Tobi: „Ich will, dass wenn man ein Gesetz auswählt, in einem Fenster neben dem
+Licht der Gesetzestext angezeigt wird." Zwei Fragen vorab, seine Antworten:
+Texte „ins Repo unter /data"; „Karte bleibt, Text auf Knopfdruck".
+
+- **Vorab geprüft:** gesetze-im-internet.de lässt sich weder einbetten noch aus
+  dem Browser abrufen (`X-Frame-Options: sameorigin`, kein CORS). Der Text muss
+  aus der eigenen Pipeline kommen.
+- **Stufe 14 `render_texts`** (`pipeline/src/text_renderer.py`,
+  `rules/14_render_texts.smk`): übersetzt das GII-Markup aus `laws_parsed` in
+  HTML aus einer festen Tag-Liste (Absätze, Listen, CALS-Tabellen mit
+  Spalten-/Zeilenverbund, Fußnoten, Vorformatiertes) und schreibt
+  `data/de-bund/laws/<slug>.json`. 6.153 Dateien, 198 MB, Median 6 KB, größte
+  2,7 MB (SGB 5), kein Gesetz fehlgeschlagen; ~10 s auf 8 Prozessen. Der alte
+  Platzhalter `diff_cache` im Snakefile ist weg, `bundle` verlangt die Texte.
+- **Parser (Stufe 04)** liest jetzt `gliederungseinheit` → Überschriften wie
+  „Buch 1 – Allgemeiner Teil" (16.864 im Bestand, bis 6 Ebenen tief). In 99
+  Artikelgesetzen (BGBEG, EGInsO …) trägt jeder § seinen Artikel mit; der
+  Renderer zeigt ihn einmal, wo er beginnt. `-` ist dort GIIs Füllwert.
+- **Knoten haben ein `slug`-Feld** (Stufe 11) — so findet das Frontend die
+  Textdatei. Lauf ab Stufe 04: 5:11 min. Geprüft per `git diff`: `edges.json`,
+  `layout.json`, Resolver und Suchindex sind Byte für Byte gleich geblieben, in
+  `nodes.json` kamen genau die 6.153 `slug`-Zeilen dazu.
+- **Frontend:** `web/src/reader.ts` (Fenster, Sprungliste, Link „Original"),
+  `Cloud.onAnchor` meldet nach jedem gezeichneten Bild, wo das gewählte Gesetz
+  steht (ohne das Treiben, damit das Fenster nicht wackelt), `Cloud.setReading`
+  rückt das Bild zur Seite. Breit: Licht bei 35 % der Breite, Fenster rechts
+  daneben, folgt beim Drehen, feine Linie zum Licht. Schmal (< 700 px): Blatt
+  über den unteren 62 %, die Karte weicht. Das Verschieben des Bildes gleitet
+  jetzt (vorher sprang es am Handy beim Auswählen). Esc oder × schließt; wählt
+  man bei offenem Fenster ein anderes Gesetz, wechselt der Text mit.
+- **Geprüft:** pytest 275 (15 neu: Renderer, Gliederung, slug), `ruff`, `pnpm
+  build/lint/test` (Smoke-Test öffnet das Fenster am Desktop- und Handy-Format).
+  Headless in Chrome angesehen: BGB (2.550 Vorschriften) öffnet in ~0,5 s,
+  Sprung zu § 433, Listen (AufenthG), Tabelle (SGB9Bek). **Nicht geprüft:**
+  echtes Handy; sehr breite Tabellen (scrollen waagerecht im Fenster).
+- **Bekannte Lücken:** Abbildungen/PDF-Anlagen fehlen (Hinweis „siehe
+  Original" — die Dateien liegen nicht unter `/<slug>/<datei>`, 404 geprüft);
+  Verweise im Text sind nicht klickbar; GII-Fußnoten mit Änderungsnachweisen
+  (`<fussnoten>`) liest der Parser weiterhin nicht.
+
+## Last session (erster voller Lauf, Regler, Ansichten)
 2026-12-09 (abends, Windows). **Erster voller Lauf mit dem neuen Stand, Ergebnis
 geprüft, Pipeline schnell und reproduzierbar gemacht (ADR 013), Embeddings auf
 die Grafikkarte gelegt (ADR 014), Frontend um Regler, Ansichten und
@@ -315,11 +361,24 @@ Tobi am 09.12.2026: am Desktop sieht die Wolke gut aus. Nichts davon drängt:
    als Standard in `web/src/tuning.ts` eintragen. Nicht nachfragen.
 3. `feat/spore-cloud` nach `main` (löst das Deployment aus) und PR #1 schließen:
    **nur wenn Tobi es sagt.** Nicht von mir aus ansprechen oder vorschlagen.
-4. Was als Nächstes gebaut wird, ist offen — zur Wahl stehen echte lokale Physik
-   (Sporen ziehen, Nachbarn reagieren), Gesetzestext in der Karte, oder die
-   Zeitachse (Stufe 5). Beim nächsten Mal fragen, was er will.
+4. **Textfenster: Tobis Urteil abwarten** (`pnpm dev`, Gesetz wählen, „Text
+   lesen"). Stellschrauben, falls etwas nicht passt: Breite/Höhe des Fensters
+   (`#reader` in `web/src/style.css`), wie weit das Licht zur Seite rückt
+   (`shiftGoal` in `cloud.ts`, 0,15 = Licht bei 35 %), Abstand zum Licht
+   (`GAP` in `reader.ts`), Höhe des Blatts am Handy (62dvh).
+5. Danach offen — zur Wahl stehen klickbare Verweise im Text, echte lokale
+   Physik (Sporen ziehen, Nachbarn reagieren) oder die Zeitachse (Stufe 5).
+   Fragen, was er will.
 
 ## Open questions / parked thoughts
+- **Auslieferung der Texte:** `vite build` kopiert nur `web/public` (die
+  20-Knoten-Fixtures) nach `dist`; wie die echten `/data` beim Hoster landen,
+  steht nirgends im Repo. Mit den Texten sind es gut 6.000 Dateien / 198 MB
+  mehr — beim Einrichten des Hosters ansehen (ADR 015).
+- Abbildungen in Gesetzen (3.791 `IMG`, 394 PDF-Anlagen) stecken im `xml.zip`;
+  Stufe 02 entpackt nur das XML. Wer sie zeigen will, muss dort ansetzen.
+- Die Fixtures unter `web/public/data` haben weder `slug` noch Texte; ohne
+  Pipeline-Daten erscheint der Knopf „Text lesen" deshalb nicht.
 - Stufe 09 fragt bei jedem Lauf den Hugging-Face-Hub nach dem Modell (Warnung
   „unauthenticated requests"), obwohl es lokal im Cache liegt. Mit
   `HF_HUB_OFFLINE=1` liefe sie ohne Netz; nicht eingestellt.

@@ -78,10 +78,13 @@ ist er änderbar.
   Kurzinfo, Suche, Farblegende, Jahresregler „Wachsen".
 - Verweis-Erkennung über die Namen aller bekannten Gesetze.
 - 3D-Layout in der Pipeline.
+- Gesetzestext lesen (2026-12-10, ADR 015): Knopf „Text lesen" in der Kurzinfo,
+  der Text erscheint in einem Fenster neben dem Licht. Tobi dazu: Texte „ins
+  Repo unter /data", „Karte bleibt, Text auf Knopfdruck".
 
 ## Was noch fehlt
 
-- **Gesetzestext lesen.** Von Tobi gewünscht, noch nicht gebaut.
+- **Klickbare Verweise im Gesetzestext.**
 - **Echte Anziehung.** Die Sporen ziehen sich im Browser noch nicht gegenseitig
   an; die Sortierung wird vorab gerechnet. Der nächste Schritt wäre lokale
   Physik: eine Spore ziehen, die Nachbarn reagieren.
