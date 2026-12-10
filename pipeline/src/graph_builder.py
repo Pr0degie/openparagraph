@@ -53,6 +53,8 @@ def build_graph(
         degree = in_deg[nid] + out_deg[nid]
         nodes.append({
             "id": nid,
+            # the source's own key for the law: names its text file (stage 14)
+            "slug": slug,
             "jurisdiction": jurisdiction,
             "jurabk": meta.get("jurabk"),
             "title": meta.get("langue"),

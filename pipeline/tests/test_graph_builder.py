@@ -107,6 +107,7 @@ def test_build_graph_node_schema_fields():
     nodes, _ = build_graph(LAWS, EDGES, "DE-BUND")
     bgb = next(n for n in nodes if n["id"] == "DE-BUND/BGB")
     assert bgb["jurisdiction"] == "DE-BUND"
+    assert bgb["slug"] == "bgb"   # names the law's text file
     assert bgb["jurabk"] == "BGB"
     assert bgb["title"] == "Bürgerliches Gesetzbuch"
     assert bgb["classification"] == {"scheme": "FNA", "code": "400-2", "main_group": 4}

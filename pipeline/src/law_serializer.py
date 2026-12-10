@@ -52,6 +52,7 @@ def law_to_dict(slug: str, law: Law) -> dict:
                 "enbez": n.enbez,
                 "titel": n.titel,
                 "text_xml": n.text_xml,
+                "gliederung": n.gliederung,
             }
             for i, n in enumerate(law.norms)
         ],
