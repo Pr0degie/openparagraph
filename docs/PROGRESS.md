@@ -19,7 +19,8 @@ danach Embeddings auf der GPU: −1:49, noch nicht am Stück gemessen) und ist
 reproduzierbar. Die Wolke ist am Desktop von Tobi abgenommen; Handy steht aus.
 **Neu (ADR 015): Gesetzestext lesen** — Knopf „Text lesen" in der Karte öffnet
 ein Fenster neben dem Licht; die Texte liegen als eine Datei je Gesetz unter
-`data/de-bund/laws/` (198 MB). Das Fenster hat Tobi noch nicht gesehen.
+`data/de-bund/laws/` (198 MB). Tobi hat sich den Dev-Server am 10.12. starten
+lassen; ein Urteil zum Fenster gibt es noch nicht.
 Alles grün: pytest 275, `ruff check .`, `pnpm build`, `pnpm lint`, `pnpm test`.
 Wann der Branch nach `main` geht, sagt Tobi. Stufe 5 (Zeitachse) ist als
 „Wachsen"-Regler angefangen, Versionen/Diffs sind offen.
@@ -362,7 +363,8 @@ Tobi am 09.12.2026: am Desktop sieht die Wolke gut aus. Nichts davon drängt:
 3. `feat/spore-cloud` nach `main` (löst das Deployment aus) und PR #1 schließen:
    **nur wenn Tobi es sagt.** Nicht von mir aus ansprechen oder vorschlagen.
 4. **Textfenster: Tobis Urteil abwarten** (`pnpm dev`, Gesetz wählen, „Text
-   lesen"). Stellschrauben, falls etwas nicht passt: Breite/Höhe des Fensters
+   lesen"). Zu Beginn der nächsten Sitzung fragen, wie es am Bild wirkt — alles
+   ist committet und gepusht, es liegt nichts Halbfertiges herum. Stellschrauben, falls etwas nicht passt: Breite/Höhe des Fensters
    (`#reader` in `web/src/style.css`), wie weit das Licht zur Seite rückt
    (`shiftGoal` in `cloud.ts`, 0,15 = Licht bei 35 %), Abstand zum Licht
    (`GAP` in `reader.ts`), Höhe des Blatts am Handy (62dvh).
