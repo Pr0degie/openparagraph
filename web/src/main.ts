@@ -1,6 +1,7 @@
 import './style.css'
 import { Cloud, YEAR_MIN, type MotionMode, type SporeStyle, type ViewMode } from './cloud'
 import { loadEdges, loadNodes, loadTaxonomy } from './data'
+import { Reader } from './reader'
 import { buildTuningPanel } from './tuning'
 import type { GraphNode, MetaTaxonomy } from './types'
 
@@ -149,14 +150,42 @@ async function main(): Promise<void> {
     }
   }
 
+  // ── text window: the selected law's text, next to its light ───────────────
+  const reader = new Reader(el('reader'), el('tether'))
+  const readButton = el('read')
+  const setReading = (on: boolean) => {
+    cloud.setReading(on) // the law moves aside to make room
+    document.body.classList.toggle('reading', on)
+    readButton.textContent = on ? 'Text schließen' : 'Text lesen'
+    readButton.setAttribute('aria-pressed', String(on))
+    if (!on) reader.close()
+  }
+  cloud.onAnchor = (at) => reader.place(at)
+  reader.onClose = () => setReading(false)
+  readButton.onclick = () => {
+    const index = cloud.selected
+    if (reader.isOpen || index < 0) return setReading(false)
+    setReading(true)
+    cloud.select(index, true) // bring the law to the middle, where the window has room beside it
+    void reader.show(cloud.spores[index].node, cloud.name(index))
+  }
+
   function select(index: number, flyTo: boolean): void {
     cloud.select(index, flyTo)
     const card = el('card')
     if (index < 0) {
       card.hidden = true
+      setReading(false)
       return
     }
     const spore = cloud.spores[index]
+    // laws without a text file (data built before the texts existed) get no button
+    readButton.hidden = !spore.node.slug
+    if (reader.isOpen) {
+      // reading on: the window moves over to the newly selected law
+      if (spore.node.slug) void reader.show(spore.node, cloud.name(index))
+      else setReading(false)
+    }
     el('cAbk').textContent = cloud.name(index)
     el('cTitle').textContent = spore.node.title ?? ''
     const dot = document.createElement('i')
@@ -256,6 +285,8 @@ async function main(): Promise<void> {
     if (ev.key === '/' && document.activeElement !== input) {
       ev.preventDefault()
       input.focus()
+    } else if (ev.key === 'Escape' && document.activeElement !== input && reader.isOpen) {
+      setReading(false)
     }
   })
 

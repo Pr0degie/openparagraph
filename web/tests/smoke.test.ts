@@ -96,8 +96,25 @@ test('the cloud loads and every control works without an error', async () => {
   await page.click('#hits button')
   expect(await page.isHidden('#card')).toBe(false)
   expect((await page.textContent('#cAbk'))?.length).toBeGreaterThan(0)
+
+  // "Text lesen" → the window opens beside the law, inside the screen, with its text
+  await page.click('#read')
+  await page.waitForSelector('#reader .r-body section, #reader .r-body .r-msg:not(:text("Lade"))')
+  expect(await page.locator('#reader .r-body section').count()).toBeGreaterThan(0)
+  await page.waitForTimeout(1000) // the flight to the law takes 0.9 s
+  const reader = (await page.locator('#reader').boundingBox())!
+  // the law has moved left of the middle (to 35 % of the width), the window stands to its right
+  expect(reader.x).toBeGreaterThan(1280 * 0.35)
+  expect(reader.x + reader.width).toBeLessThanOrEqual(1280)
+  expect(reader.y + reader.height).toBeLessThanOrEqual(800)
+  await page.keyboard.press('Escape')
+  expect(await page.isHidden('#reader')).toBe(true)
+  await page.click('#read')
+  expect(await page.isHidden('#reader')).toBe(false)
+
   await page.mouse.click(640, 300, { button: 'right' })
   expect(await page.isHidden('#card')).toBe(true)
+  expect(await page.isHidden('#reader')).toBe(true)
 
   // time
   await page.fill('#year', '1950')
@@ -115,6 +132,21 @@ test('the page works at phone size', async () => {
   expect(panel.x).toBeGreaterThanOrEqual(0)
   expect(panel.x + panel.width).toBeLessThanOrEqual(390)
   await page.click('#views button[data-view="2d"]')
+  await page.click('#tuneBtn')
+
+  // the text is a sheet over the lower part here; the card makes way for it
+  await page.fill('#q', 'ge')
+  await page.click('#hits button')
+  await page.click('#read')
+  await page.waitForSelector('#reader .r-body section')
+  const sheet = (await page.locator('#reader').boundingBox())!
+  expect(sheet.x).toBe(0)
+  expect(sheet.width).toBe(390)
+  expect(Math.round(sheet.y + sheet.height)).toBe(780)
+  expect(await page.isHidden('#card')).toBe(true)
+  await page.click('#reader .r-close')
+  expect(await page.isHidden('#card')).toBe(false)
+
   await page.waitForTimeout(300)
   expect(problems).toEqual([])
 }, 60_000)

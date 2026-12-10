@@ -35,6 +35,13 @@ export interface Spore {
 const fract = (x: number) => x - Math.floor(x)
 
 /** Mirror of `drift` in shaders.ts — keep the two in step. */
+/** A law's place on screen in CSS pixels; `radius` is half the width its light is drawn at. */
+export interface ScreenAnchor {
+  x: number
+  y: number
+  radius: number
+}
+
 function driftAt(seed: number, t: number, axis: 0 | 1 | 2): number {
   if (axis === 0) return Math.sin(t * 0.31 + seed * 6.283) + 0.5 * Math.sin(t * 0.11 + seed * 31)
   if (axis === 1) return Math.sin(t * 0.27 + seed * 12.1 + 1.7) + 0.5 * Math.sin(t * 0.13 + seed * 47)
@@ -58,6 +65,8 @@ export class Cloud {
   onPick: (index: number) => void = () => {}
   /** Called whenever the effective motion state or the frame rate changes. */
   onStatus: (motionOn: boolean, fps: number | null) => void = () => {}
+  /** Called after every drawn frame: where the selected law sits on screen (null: none, or behind the camera). */
+  onAnchor: (at: ScreenAnchor | null) => void = () => {}
 
   private readonly n: number
   private readonly renderer: THREE.WebGLRenderer
@@ -120,6 +129,8 @@ export class Cloud {
   private autoVerdict: boolean | null = null
   private readonly reducedMotion: boolean
   private viewMode: ViewMode = '3d'
+  private reading = false // the text window is open and needs room beside the selected law
+  private readonly shift = { x: 0, y: 0 } // how far the picture is moved aside, as a share of the screen
   private flatten: null | { t0: number; ms: number; depth: [number, number]; flat: [number, number] } = null
   private fly: null | {
     t0: number
@@ -369,7 +380,6 @@ export class Cloud {
 
   select(index: number, flyTo = false): void {
     this.selected = index
-    this.applyViewOffset()
     if (index < 0) {
       this.dim.fill(1)
       this.lit.fill(0)
@@ -392,6 +402,12 @@ export class Cloud {
     }
     this.pointGeo.attributes.aDim.needsUpdate = true
     this.lineGeo.attributes.aLit.needsUpdate = true
+    this.dirty = true
+  }
+
+  /** While the text window is open, the selected law moves aside to make room for it. */
+  setReading(on: boolean): void {
+    this.reading = on
     this.dirty = true
   }
 
@@ -565,12 +581,51 @@ export class Cloud {
     return this.size[i] ** this.t.sizeContrast * this.t.size
   }
 
-  /** On narrow screens the info card covers the lower part: shift the picture up. */
+  /**
+   * Where the picture should sit while a law is selected. On narrow screens
+   * the info card (or the text sheet, which is taller) covers the lower part,
+   * so the picture moves up; on wide ones the text window stands to the right
+   * of the law, so the picture moves left.
+   */
+  private shiftGoal(): [number, number] {
+    if (this.selected < 0) return [0, 0]
+    if (this.width < 700) return [0, this.reading ? 0.27 : 0.2]
+    return [this.reading ? 0.15 : 0, 0]
+  }
+
+  /** Glides the picture towards `shiftGoal`; true while it is still on its way. */
+  private easeShift(dt: number): boolean {
+    const [gx, gy] = this.shiftGoal()
+    if (gx === this.shift.x && gy === this.shift.y) return false
+    const step = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 9)
+    const towards = (now: number, goal: number) => (Math.abs(goal - now) < 0.002 ? goal : now + (goal - now) * step)
+    this.shift.x = towards(this.shift.x, gx)
+    this.shift.y = towards(this.shift.y, gy)
+    this.applyViewOffset()
+    return true
+  }
+
   private applyViewOffset(): void {
-    if (this.selected >= 0 && this.width < 700) {
-      this.camera.setViewOffset(this.width, this.height, 0, Math.round(this.height * 0.2), this.width, this.height)
+    if (this.shift.x || this.shift.y) {
+      const x = Math.round(this.width * this.shift.x)
+      const y = Math.round(this.height * this.shift.y)
+      this.camera.setViewOffset(this.width, this.height, x, y, this.width, this.height)
     } else {
       this.camera.clearViewOffset()
+    }
+  }
+
+  /** The selected law's place on screen, without the drift — a window anchored to it must not wobble. */
+  private anchorOf(index: number): ScreenAnchor | null {
+    const p = this.restPosition(index, this.tmp)
+    const distance = p.distanceTo(this.camera.position)
+    p.project(this.camera)
+    if (p.z > 1) return null
+    const pxPerUnit = this.uniforms.uPx.value / this.ratio
+    return {
+      x: (p.x * 0.5 + 0.5) * this.width,
+      y: (-p.y * 0.5 + 0.5) * this.height,
+      radius: Math.min(120, (this.drawnSize(index) * pxPerUnit) / distance) * 0.5,
     }
   }
 
@@ -737,6 +792,7 @@ export class Cloud {
         if (f >= 1) this.fly = null
         this.dirty = true
       }
+      if (this.easeShift(dt)) this.dirty = true
       // turning a flat map on its axis would only show its edge
       this.controls.autoRotate = this.motionOn && this.selected < 0 && !this.fly && this.viewMode === '3d'
       this.controls.update()
@@ -750,6 +806,7 @@ export class Cloud {
       if (this.selected >= 0) this.placeLabel(this.selectedLabel, this.selected, true)
       const shown = Math.min(this.t.labelCount, this.labelEls.length)
       for (let k = 0; k < shown; k++) this.placeLabel(this.labelEls[k], this.byCitations[k], false)
+      this.onAnchor(this.selected >= 0 ? this.anchorOf(this.selected) : null)
 
       frames++
       if (now - fpsSince > 1000) {

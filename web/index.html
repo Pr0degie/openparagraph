@@ -36,6 +36,7 @@
       <h2 id="cAbk"></h2>
       <p id="cTitle"></p>
       <div class="meta"><span id="cArea"></span><span id="cYear"></span><span id="cRefs"></span></div>
+      <button id="read" class="pill" aria-pressed="false" aria-controls="reader" hidden>Text lesen</button>
       <h3 id="cInH">Wird zitiert von</h3>
       <div class="chips" id="cIn"></div>
       <h3 id="cOutH">Verweist auf</h3>
@@ -52,6 +53,18 @@
         <button id="motion" class="pill"></button>
       </div>
     </div>
+
+    <!-- the selected law's text; stands next to its light (reader.ts) -->
+    <div id="tether" hidden aria-hidden="true"></div>
+    <section id="reader" hidden aria-label="Gesetzestext">
+      <header>
+        <b class="r-abk"></b>
+        <select class="r-jump" aria-label="Zu einer Vorschrift springen" hidden></select>
+        <a class="r-source" target="_blank" rel="noopener" hidden>Original ↗</a>
+        <button class="r-close" aria-label="Text schließen">×</button>
+      </header>
+      <div class="r-body" tabindex="0"></div>
+    </section>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
