@@ -102,3 +102,8 @@ ist ein Indiz, kein Beweis.
     gleichem Titel erscheinen. Verschiedene Gesetze gleichen Namens
     (Parteiengesetz 1967 / DDR 1990) bleiben ohne Verweis. Preis: wer die alte
     Fassung zitiert, landet bei der neuen. Damit sind 24.694 Kanten im Graphen.
+  - Zur Einordnung des Ergebnisses: 2.546 von 6.153 Gesetzen haben einen
+    Kurztitel, 2.903 ein `amtabk`. Meistzitiert sind GG 547, BBiG 526,
+    ÜblG 3 502, BGB 471, ZPO 415, EinigVtr 200, AufenthG 146. Das ÜblG 3 steht
+    so weit oben wegen der Berlin-Klausel, die viele Gesetze tragen — kein
+    Fehltreffer.

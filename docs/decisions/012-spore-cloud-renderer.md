@@ -109,7 +109,11 @@ Zwei Messungen haben die Lösung bestimmt:
   Fragment-Zweig und Material-Zustand — Kugeln sind deckend, schattiert und
   mit Tiefentest, Lichter additiv.
 - **Stufe 12 von 14:19 auf rund 1:40 min:** FA2 500 statt 2.000 Iterationen
-  (gemessen: kein Qualitätsgewinn darüber), und der Simulationskern rechnet die
+  (gemessen: kein Qualitätsgewinn darüber — bei 250, 500, 1.000 und 2.000
+  Iterationen sind je 10–11 % der 10 nächsten Nachbarn verbunden, und ein
+  zweiter Startwert bei 2.000 weicht mit 35 % gemeinsamen Nachbarn stärker ab
+  als 500 von 2.000 mit 43 %; die Karte ist seitdem eine andere, nicht
+  schlechter), und der Simulationskern rechnet die
   Abstoßung in Blöcken von 64 Zeilen auf bis zu 8 Threads (0,055 statt 1,4 s je
   Tick). Blöcke lesen nur und schreiben je eigene Zeilen, das Ergebnis hängt
   nicht von der Thread-Zahl ab.
