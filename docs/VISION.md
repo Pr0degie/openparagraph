@@ -65,8 +65,9 @@ ist er änderbar.
   Platz. Volle Live-Physik für alle Sporen schafft die CPU nicht flüssig (ADR 012).
 - **Größe:** Eine Spore wächst mit der Zahl der Gesetze, die sie zitieren, nicht
   mit der Zahl ihrer eigenen Verweise. *Von Tobi noch nicht bestätigt.*
-- **Nur noch eine Ansicht:** Die 2D- und 2.5D-Ansicht sind entfernt. *Von Tobi
-  noch nicht bestätigt.*
+- **Ansichten:** Erst waren 2D und 2,5D entfernt; seit dem 2026-12-10 sind sie
+  als Kamera-Voreinstellungen derselben Wolke zurück (2D / 2,5D / 3D, kein
+  zweiter Renderer).
 - **Reihenfolge:** Erst die Wolke sichtbar machen, dann die Daten reparieren.
   Tobi hat beide Schritte so freigegeben („Mach 1", danach „1").
 - **refex ablösen:** Die Verweis-Erkennung wurde neu geschrieben statt geflickt.
@@ -78,17 +79,24 @@ ist er änderbar.
   Kurzinfo, Suche, Farblegende, Jahresregler „Wachsen".
 - Verweis-Erkennung über die Namen aller bekannten Gesetze.
 - 3D-Layout in der Pipeline.
+- Abgestufte Leistung: Bewegung „auto" misst nach dem Einflug die Bildrate und
+  lässt die Wolke auf schwachen Geräten ruhen.
 - Gesetzestext lesen (2026-12-10, ADR 015): Knopf „Text lesen" in der Kurzinfo,
   der Text erscheint in einem Fenster neben dem Licht. Tobi dazu: Texte „ins
   Repo unter /data", „Karte bleibt, Text auf Knopfdruck".
 
 ## Was noch fehlt
 
+Reihenfolge (Tobi, 2026-12-11): „zuerst Wolke fertig, dann live". Die Schritte
+dazu stehen in `ROADMAP.md` (Stufe 5–7).
+
+- **Am Handy geprüft:** Auf einem echten Handy ist noch nichts getestet.
 - **Klickbare Verweise im Gesetzestext.**
 - **Echte Anziehung.** Die Sporen ziehen sich im Browser noch nicht gegenseitig
   an; die Sortierung wird vorab gerechnet. Der nächste Schritt wäre lokale
   Physik: eine Spore ziehen, die Nachbarn reagieren.
 - **Organischer Look** als Alternative zum leuchtenden Punkt.
+- **Live gehen:** `main`, Deployment, wöchentlicher Datenlauf, Politur.
 - **Zeitregler mit Textvergleichen**, bewusst auf später verschoben.
 
 ## Offene Fragen
@@ -97,8 +105,6 @@ ist er änderbar.
   größten Trauben, weil alle das Münzgesetz zitieren. Tobi hat „alle" gesagt;
   nach dem ersten vollständigen Datenlauf noch einmal ansehen.
 - **Größe nach Zitaten oder nach allen Verweisen?** Siehe oben.
-- **Fehlt die flache Karte?** Wenn ja, als Kamera-Voreinstellung nachrüsten,
-  nicht als zweiten Renderer.
 
 ## Arbeitsweise
 

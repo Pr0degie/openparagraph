@@ -22,13 +22,17 @@ ein Fenster neben dem Licht; die Texte liegen als eine Datei je Gesetz unter
 `data/de-bund/laws/` (198 MB). Tobi hat sich den Dev-Server am 10.12. starten
 lassen; ein Urteil zum Fenster gibt es noch nicht.
 Alles grün: pytest 275, `ruff check .`, `pnpm build`, `pnpm lint`, `pnpm test`.
-Wann der Branch nach `main` geht, sagt Tobi. Stufe 5 (Zeitachse) ist als
-„Wachsen"-Regler angefangen, Versionen/Diffs sind offen.
+Wann der Branch nach `main` geht, sagt Tobi. `ROADMAP.md` ist seit 11.12. nach
+der Vision neu geordnet: wir sind in Stufe 5 (Kern fertig), Zeitachse mit Diffs
+ist auf „Later" verschoben.
 
 ## Last session
 2026-12-11: Spike-Notizen (`docs/spike_{a,b,c}.md`) und `pipeline/spikes/`
 entfernt — überholt durch ADR 001/002/011 und den Code; die PDF-Parsing-Lektionen
-aus Spike B stehen jetzt in ADR 002. Davor:
+aus Spike B stehen jetzt in ADR 002. `beautifulsoup4` entfernt. `ROADMAP.md`
+nach VISION.md neu geschrieben (Stufe 5 Kern fertig → 6 lebendige Wolke → 7 live;
+Tobi: „zuerst Wolke fertig dann live"), veraltete Stellen in VISION.md korrigiert
+(Ansichten sind zurück, Leistungsstufen gibt es schon). Davor:
 
 2026-12-10 (Windows). **Gesetzestext im Fenster neben dem Licht (ADR 015).**
 
@@ -372,9 +376,10 @@ Tobi am 09.12.2026: am Desktop sieht die Wolke gut aus. Nichts davon drängt:
    (`#reader` in `web/src/style.css`), wie weit das Licht zur Seite rückt
    (`shiftGoal` in `cloud.ts`, 0,15 = Licht bei 35 %), Abstand zum Licht
    (`GAP` in `reader.ts`), Höhe des Blatts am Handy (62dvh).
-5. Danach offen — zur Wahl stehen klickbare Verweise im Text, echte lokale
-   Physik (Sporen ziehen, Nachbarn reagieren) oder die Zeitachse (Stufe 5).
-   Fragen, was er will.
+5. Danach nach `ROADMAP.md` (neu am 11.12., Tobi: „zuerst Wolke fertig, dann
+   live"): Stufe 5 zu Ende (klickbare Verweise im Text), dann Stufe 6 (lokale
+   Physik, organischer Look), dann Stufe 7 (live gehen). Zeitachse mit Diffs
+   ist nach „Later" gerutscht.
 
 ## Open questions / parked thoughts
 - **Auslieferung der Texte:** `vite build` kopiert nur `web/public` (die
@@ -450,5 +455,8 @@ Tobi am 09.12.2026: am Desktop sieht die Wolke gut aus. Nichts davon drängt:
   - [x] Stage 13 color (data/de-bund/nodes.json + data/_global/meta-taxonomy.json)
 - [x] Stufe 3 — Frontend graph shell (scaffold + real pipeline data: 6124 nodes, 20091 edges)
 - [x] Stufe 4 — Interaction & detail view (tooltip, panel, search, fly-to, smooth controls, labels)
-- [ ] Stufe 5 — Time axis & versions
-- [ ] Stufe 6 — Polish & v1 launch
+- [ ] Stufe 5 — Core complete (phone check, text window verdict, clickable references)
+  - [x] Law text window (ADR 015)
+- [ ] Stufe 6 — Living cloud (local physics, organic look)
+- [ ] Stufe 7 — Go live (main, deploy, weekly refresh, polish)
+- [ ] Later — time axis with diffs, Landesrecht/EU, DIP, DE/EN
