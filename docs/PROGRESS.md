@@ -32,7 +32,9 @@ entfernt — überholt durch ADR 001/002/011 und den Code; die PDF-Parsing-Lekti
 aus Spike B stehen jetzt in ADR 002. `beautifulsoup4` entfernt. `ROADMAP.md`
 nach VISION.md neu geschrieben (Stufe 5 Kern fertig → 6 lebendige Wolke → 7 live;
 Tobi: „zuerst Wolke fertig dann live"), veraltete Stellen in VISION.md korrigiert
-(Ansichten sind zurück, Leistungsstufen gibt es schon). Davor:
+(Ansichten sind zurück, Leistungsstufen gibt es schon). VISION.md danach gekürzt
+auf Idee, Entscheidungen und offene Fragen — Stand und Plan nur noch hier und in
+der ROADMAP. Davor:
 
 2026-12-10 (Windows). **Gesetzestext im Fenster neben dem Licht (ADR 015).**
 

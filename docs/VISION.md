@@ -1,11 +1,11 @@
 # Vision
 
-Was openparagraph sein soll und was dafür entschieden wurde. Stand: 2026-12-09.
+Was openparagraph sein soll und was dafür entschieden wurde. Stand: 2026-12-11.
 
-Diese Datei hält das **Warum** und die Produktentscheidungen fest. Das technische
-Wie steht in den ADRs (`docs/decisions/`), der aktuelle Arbeitsstand in
-`docs/PROGRESS.md`. Wenn eine technische Frage offen ist, entscheidet diese Datei
-die Richtung.
+Diese Datei hält nur das **Warum** und die Produktentscheidungen fest, keinen
+Fortschritt. Das technische Wie steht in den ADRs (`docs/decisions/`), was
+gebaut ist und was als Nächstes kommt in `docs/PROGRESS.md` und `ROADMAP.md`.
+Wenn eine technische Frage offen ist, entscheidet diese Datei die Richtung.
 
 ## Die Idee
 
@@ -36,7 +36,7 @@ und Lesewerkzeug sind Zugaben, die der Wolke nicht schaden dürfen.
 
 ## Was Tobi entschieden hat
 
-Aus zwei Fragerunden am 2026-12-09. Wörtliche Antworten in Anführungszeichen.
+Aus Fragerunden ab 2026-12-09. Wörtliche Antworten in Anführungszeichen.
 
 | Frage | Entscheidung |
 |---|---|
@@ -50,6 +50,8 @@ Aus zwei Fragerunden am 2026-12-09. Wörtliche Antworten in Anführungszeichen.
 | Zweck | Portfolio-Stück und öffentliches Werkzeug, beides. |
 | Zeit | Am Anfang nur das Wachsen nach Entstehungsjahr, später vielleicht Zeitregler mit Textvergleichen. |
 | Aussehen einer Spore | Leuchtender Punkt oder organischer Körper, „je nachdem, was besser aussieht". |
+| Gesetzestext (10.12.) | „Karte bleibt, Text auf Knopfdruck"; die Texte liegen „ins Repo unter /data". |
+| Reihenfolge (11.12.) | „zuerst Wolke fertig dann live". |
 
 ## Was daraus abgeleitet wurde
 
@@ -73,44 +75,9 @@ ist er änderbar.
 - **refex ablösen:** Die Verweis-Erkennung wurde neu geschrieben statt geflickt.
   Tobi hat den Pull Request dafür freigegeben („Ja mach").
 
-## Was gebaut ist
-
-- Sporenwolke im Browser: Einflug, Treiben, Antippen mit Verbindungen und
-  Kurzinfo, Suche, Farblegende, Jahresregler „Wachsen".
-- Verweis-Erkennung über die Namen aller bekannten Gesetze.
-- 3D-Layout in der Pipeline.
-- Abgestufte Leistung: Bewegung „auto" misst nach dem Einflug die Bildrate und
-  lässt die Wolke auf schwachen Geräten ruhen.
-- Gesetzestext lesen (2026-12-10, ADR 015): Knopf „Text lesen" in der Kurzinfo,
-  der Text erscheint in einem Fenster neben dem Licht. Tobi dazu: Texte „ins
-  Repo unter /data", „Karte bleibt, Text auf Knopfdruck".
-
-## Was noch fehlt
-
-Reihenfolge (Tobi, 2026-12-11): „zuerst Wolke fertig, dann live". Die Schritte
-dazu stehen in `ROADMAP.md` (Stufe 5–7).
-
-- **Am Handy geprüft:** Auf einem echten Handy ist noch nichts getestet.
-- **Klickbare Verweise im Gesetzestext.**
-- **Echte Anziehung.** Die Sporen ziehen sich im Browser noch nicht gegenseitig
-  an; die Sortierung wird vorab gerechnet. Der nächste Schritt wäre lokale
-  Physik: eine Spore ziehen, die Nachbarn reagieren.
-- **Organischer Look** als Alternative zum leuchtenden Punkt.
-- **Live gehen:** `main`, Deployment, wöchentlicher Datenlauf, Politur.
-- **Zeitregler mit Textvergleichen**, bewusst auf später verschoben.
-
 ## Offene Fragen
 
 - **Wirklich alle Gesetze?** Rund 230 Münz-Bekanntmachungen bilden eine der
   größten Trauben, weil alle das Münzgesetz zitieren. Tobi hat „alle" gesagt;
   nach dem ersten vollständigen Datenlauf noch einmal ansehen.
 - **Größe nach Zitaten oder nach allen Verweisen?** Siehe oben.
-
-## Arbeitsweise
-
-- Tobi entscheidet lieber in kurzen Fragerunden mit Auswahlmöglichkeiten, bevor
-  gebaut wird, als fertige Lösungen vorgesetzt zu bekommen.
-- Ein Prototyp, den er am Handy öffnen kann, hat mehr geklärt als jede
-  Beschreibung. Bei Fragen zum Aussehen zuerst etwas Sichtbares bauen.
-- Kein langes Hin und Her über die Konsole: Wenn mehrere Läufe nötig sind, die
-  Arbeit an Claude Code im Repo übergeben.

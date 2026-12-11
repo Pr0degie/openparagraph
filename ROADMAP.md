@@ -93,7 +93,4 @@ on its own.
 - **DE/EN** interface.
 - **Scale** past ~100k nodes: incremental pipeline, chunked data, GPU layout.
 
-## Open product questions (from the vision)
-
-- All laws, including ~230 coin proclamations that form one big cluster?
-- Spore size by citations received (current) or by all references?
+Open product questions live in `docs/VISION.md`.
