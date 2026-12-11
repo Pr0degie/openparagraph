@@ -205,13 +205,20 @@ The nine FNA main groups define nine base hues. Everything else derives from the
 1. **FNA-unambiguous** → pure main-group hue.
 2. **FNA-bridging** (a law whose references span multiple main groups) →
    weighted HSL blend, proportional to reference counts per group.
-3. **FNA-unclassified / orphan** → no FNA code. Compute text embedding, take
-   top-K (K=5) nearest neighbors by cosine similarity, blend their colors (HSL,
-   weighted by similarity). The same neighbors become **soft edges** (weight ≈ 0.1)
-   in the layout so the orphan gravitates into its semantic neighborhood.
+3. **No FNA code** (2,852 laws, mostly regulations and notices) → blend of the
+   main-group hues its evidence points to, by share (ADR 016). Half of the
+   evidence is its **citations** (the coded laws it names; much-cited laws like
+   the GG count less), half its **text** (its K=5 most similar *coded* laws).
+   The strongest group gets at least 60 % of the weight, so two domains never
+   blend into the hue of a third. Only laws with an official code are evidence;
+   a derived colour is never passed on. `meta_cluster` stays `unclassified`.
 
-This marries two signals: the **structural** graph (explicit §-references, hard
-edges) and the **semantic** graph (text similarity, soft edges, orphans only).
+In the layout, a law without a code is also pulled toward its 5 most similar
+laws of any kind (**soft edges**, weight ≈ 0.1), so it settles in its semantic
+neighbourhood. Those edges no longer colour anything.
+
+This marries two signals: the **structural** graph (explicit references, hard
+edges) and the **semantic** graph (text similarity, laws without a code only).
 
 ---
 
@@ -305,7 +312,9 @@ references read as fine mist rather than spaghetti, subtle node glow.
 08 resolve_refs        slugs → node ids → edges_structural.json + reference-resolver.json
                        (no lookup left to do: stage 07 already knows every target)
 09 embed               distiluse embeddings for all laws
-10 orphan_neighbors    top-K cosine neighbors for unclassified laws → soft edges
+10 orphan_neighbors    top-K cosine neighbors for unclassified laws → soft edges (layout)
+   text_votes          per unclassified law: main groups of its top-K *coded* neighbors
+                       → text evidence for its colour (ADR 016)
 11 build_graph         assemble nodes + (hard + soft) edges; degree/in_degree from explicit refs only
 12 layout              fa2_modified on union graph → x/y (+ PCA z), then 3D relaxation (ADR 012)
 13 color               apply three-rule color logic

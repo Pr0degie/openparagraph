@@ -18,6 +18,13 @@ orphan_neighbors:
   k: 5
   soft_edge_weight: 0.1
 
+# Colour of the laws without an FNA code (ADR 016): a blend of the domains
+# their citations and their text point to, half each.
+color:
+  text_neighbors: 5        # how many most-similar coded laws vote for the text half
+  hub_damping: 2.0         # a cited law counts 1 / log(2 + in_degree)^this; 0 = every citation alike
+  derived_floor: 0.6       # minimum weight of the strongest domain in the blend; 0 = free mixing
+
 layout:
   seed: 42                 # fixed for reproducible coordinates
   # 500, not 2000: measured on the full graph, the relaxed result is no better

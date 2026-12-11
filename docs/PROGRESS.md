@@ -9,12 +9,12 @@
 
 ## Current stage
 **Stufe 5 — Kern fertig machen** (Plan: `ROADMAP.md`). Die Sporenwolke läuft mit
-echten Daten (ADR 011–015): 6.153 Gesetze, 24.694 Verweise, Regler für das
+echten Daten (ADR 011–016): 6.153 Gesetze, 24.694 Verweise, Regler für das
 Aussehen, Ansichten 2D / 2,5D / 3D, Licht oder Kugel, Gesetzestext im Fenster
 neben dem Licht (`data/de-bund/laws/`, eine Datei je Gesetz, 198 MB).
 
 - Branch `feat/spore-cloud`, alles committet und gepusht; `main` unberührt.
-- Grün: pytest 273, `ruff check .`, `pnpm build`, `pnpm lint`, `pnpm test`.
+- Grün: pytest 295, `ruff check .`, `pnpm build`, `pnpm lint`, `pnpm test`.
 - Voller Pipeline-Lauf rund 5:35 min, reproduzierbar je Plattform (ADR 013/014).
 - Von Tobi abgenommen: die Wolke am Desktop (09.12.). Offen: Handy, Textfenster.
 
@@ -25,17 +25,19 @@ Starten:
   die Netzwerk-Adresse, die Vite ausgibt), `pnpm test` nach Shader-Änderungen.
 
 ## Last session
-2026-12-11: Aufgeräumt, kein neuer Code. Spike-Notizen und `pipeline/spikes/`
-entfernt (überholt durch ADR 001/002/011), `beautifulsoup4` raus. `ROADMAP.md`
-nach der Vision neu geordnet (Stufe 5 Kern → 6 lebendige Wolke → 7 live),
-`VISION.md` auf Idee, Entscheidungen und offene Fragen gekürzt. Diese Datei von
-464 auf rund 70 Zeilen gekürzt und das Ritual in `CLAUDE.md` angepasst, damit
-sie nicht wieder wächst. `ARCHITECTURE.md` und `CLAUDE.md` gegen Code, Daten
-und CI geprüft und korrigiert: Stufe 17 `validate` ist eine leere Regel, es gibt
-keine PR-Prüfung und keinen Hoster, buzer ist nicht gebaut — steht jetzt so da
-und als Aufgaben in ROADMAP Stufe 7. `diff-match-patch` aus der Pipeline
-entfernt. ADR-Audit: 001, 002, 004, 005 geprüft, Entscheidungen gelten, je ein
-Nachtrag mit dem Stand von heute.
+2026-12-11/12. **Doku aufgeräumt, dann neue Farben für Gesetze ohne FNA-Code
+(ADR 016).**
+- Doku: diese Datei von 464 auf ~80 Zeilen (Ritual in `CLAUDE.md` angepasst),
+  ROADMAP nach der Vision geordnet, `ARCHITECTURE.md` und `CLAUDE.md` gegen
+  Code, Daten und CI korrigiert (`validate` ist leer, keine PR-Prüfung, kein
+  Hoster — jetzt Aufgaben in ROADMAP Stufe 7), ADR 001/002/004/005 geprüft und
+  mit Nachträgen versehen. Spikes, `beautifulsoup4`, `diff-match-patch` raus.
+- Farben: die 2.852 Gesetze ohne Code mischen jetzt die Gebiete, auf die ihre
+  Zitate und ihr Text zeigen, stärkstes Gebiet mind. 60 %. Vorher waren 1.481
+  grau, jetzt keines. Tobi hat am Vergleichsblatt gewählt („das dritte").
+  Neu: `src/text_votes.py`, Regel `text_votes`, `color:` in `config.yaml`.
+  Nur `color` in `nodes.json` hat sich geändert; die Karte ist dieselbe.
+  Nicht gelaufen: `pnpm test` (Frontend unverändert).
 
 ## Next concrete step
 1. **Textfenster: Tobi zu Beginn der Sitzung fragen, wie es am Bild wirkt**
@@ -75,7 +77,10 @@ kopieren", dann als Standard in `web/src/tuning.ts` eintragen).
   überflüssig, nicht geprüft.
 - Kugel-Darstellung in 2D: alle Kugeln liegen auf einer Tiefe; wo sich zwei
   berühren, gewinnt die Zeichenreihenfolge.
-- FNA-Abdeckung 53,6 % (ADR 002). Der Abgleich ist exakt und nutzt `kurzue`
-  und `amtabk` nicht; mehr ginge darüber und über unscharfen Titelabgleich.
+- **Frage an Tobi (gestellt, offen):** Gesetze *mit* Code, die in mehrere
+  Gebiete verweisen, werden nur aus den Gebieten ihrer Ziele gemischt, das
+  eigene zählt nicht mit (1.679 von 3.301). Auch dort mind. 60 % eigenes Gebiet?
+- FNA-Abdeckung 53,6 % (ADR 002). Ein besserer Abgleich brächte nur ~94; 2.758
+  Gesetze fehlen in den Einträgen, die der Parser aus dem PDF liest (ADR 016).
 - Stufe 04 schreibt je Gesetz eine `.html` (266 MB in `build/`), die seit
   ADR 015 niemand liest; `norm_id` hat ebenfalls keinen Leser (ADR 004).

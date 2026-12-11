@@ -60,7 +60,8 @@ widersprochen, aber auch nicht jeden einzeln bestätigt. Wenn einer nicht passt,
 ist er änderbar.
 
 - **Farben:** 9 Grundfarben für die 9 Hauptgebiete des Fundstellennachweises A.
-  Gesetze ohne amtliche Einteilung übernehmen die Farbe ihrer Nachbarn.
+  Gesetze ohne amtliche Einteilung bekommen die Mischung der Gebiete, auf die
+  ihre Zitate und ihr Text zeigen (ADR 016; Tobi am Bild gewählt, 12.12.).
 - **Aussehen:** Start mit leuchtenden Punkten, weil sie auf dem Handy günstig
   sind. Organische Körper können danach getestet werden.
 - **Bewegung ist ein Treiben, keine Physik:** Jede Spore schwingt um ihren festen

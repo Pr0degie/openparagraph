@@ -4,11 +4,15 @@ Rule 1 — FNA-unambiguous: law has FNA code, hard out-edges target a single gro
           (or none) → pure main-group hue.
 Rule 2 — FNA-bridging: hard out-edges span multiple groups → weighted HSL blend,
           proportional to out-edge counts per group.
-Rule 3 — FNA-orphan: no FNA code → weighted HSL blend of soft-edge neighbours'
-          colors (equal weights per soft edge).
+Rule 3 — no FNA code (ADR 016): blend of the main-group hues the law's evidence
+          points to. Evidence is half citations (the coded laws it cites,
+          much-cited ones damped), half text (its most similar coded laws,
+          from stage 10's text votes). The strongest group gets at least
+          `floor` of the weight, so the base tone stays recognisable.
 
-Processing order: classified (Rules 1+2) first, orphans (Rule 3) second,
-so orphan blending can always look up neighbour colors.
+Only laws with an official code count as evidence. A derived colour is never
+passed on — that is what once spread grey from neighbour to neighbour and made
+the result depend on the order of the nodes.
 """
 
 import colorsys
@@ -86,6 +90,59 @@ def blend_hsl(
 
 
 # ---------------------------------------------------------------------------
+# Evidence for laws without a code (Rule 3)
+# ---------------------------------------------------------------------------
+
+
+def citation_shares(
+    out_edges: list[dict],
+    node_map: dict[str, dict],
+    hub_damping: float,
+) -> dict[int, float]:
+    """Shares per main group among the coded laws a law cites.
+
+    Each cited law counts as often as it is named, divided by
+    log(2 + in_degree) ** hub_damping: GG or BGB are cited from every domain
+    and say little about the citing law's own. Empty without a coded target.
+    """
+    tally: dict[int, float] = {}
+    for e in out_edges:
+        target = node_map.get(e["target"])
+        if e["type"] != "explicit" or target is None or e["target"] == e["source"]:
+            continue
+        g = target["classification"].get("main_group")
+        if g is None:
+            continue
+        weight = (e.get("count") or 1) / math.log(2 + (target.get("in_degree") or 0)) ** hub_damping
+        tally[g] = tally.get(g, 0.0) + weight
+    total = sum(tally.values())
+    return {g: w / total for g, w in tally.items()} if total else {}
+
+
+def combine_evidence(citations: dict[int, float], text: dict[int, float]) -> dict[int, float]:
+    """Citations and text count half each; if one is missing the other decides."""
+    if not citations or not text:
+        return dict(citations or text)
+    return {g: (citations.get(g, 0.0) + text.get(g, 0.0)) / 2 for g in sorted(set(citations) | set(text))}
+
+
+def with_floor(shares: dict[int, float], floor: float) -> dict[int, float]:
+    """Give the strongest group at least `floor` of the weight, scaling the rest down.
+
+    Two domains in equal parts can blend into the hue of a third (blue + magenta
+    = the violet of another group). With a floor the base tone stays. Ties go
+    to the lower group number.
+    """
+    if not shares:
+        return {}
+    top = min(shares, key=lambda g: (-shares[g], g))
+    rest = sum(w for g, w in shares.items() if g != top)
+    if shares[top] >= floor or rest == 0.0:
+        return dict(shares)
+    return {g: (floor if g == top else w / rest * (1.0 - floor)) for g, w in shares.items()}
+
+
+# ---------------------------------------------------------------------------
 # Main assignment logic
 # ---------------------------------------------------------------------------
 
@@ -95,12 +152,15 @@ def assign_colors(
     edges: list[dict],
     group_hsl: dict[int, tuple[float, float, float]] | None = None,
     group_cluster: dict[int, str] | None = None,
+    text_votes: dict[str, dict] | None = None,
+    floor: float = 0.6,
+    hub_damping: float = 2.0,
 ) -> list[dict]:
     """
     Apply three-rule color logic and return an updated copy of nodes.
 
-    Nodes with main_group are processed first (Rules 1+2) so orphan blending
-    (Rule 3) can always look up neighbour HSL values.
+    `text_votes` is stage 10's {node id: {main group: share}} for the laws
+    without a code; `floor` and `hub_damping` tune Rule 3 (see module docstring).
     """
     if group_hsl is None:
         group_hsl = MAIN_GROUP_HSL
@@ -113,7 +173,6 @@ def assign_colors(
     for e in edges:
         edges_by_source.setdefault(e["source"], []).append(e)
 
-    hsl_map: dict[str, tuple[float, float, float]] = {}
     color_map: dict[str, str] = {}
     cluster_map: dict[str, str] = {}
 
@@ -143,25 +202,22 @@ def assign_colors(
             pairs = [(group_hsl.get(g, ORPHAN_HSL), float(c)) for g, c in group_counts.items()]
             hsl = blend_hsl(pairs)
 
-        hsl_map[nid] = hsl
         color_map[nid] = hsl_to_hex(*hsl)
         cluster_map[nid] = group_cluster.get(own_group, "other")
 
-    # Pass 2: orphan nodes (Rule 3)
+    # Pass 2: laws without a code (Rule 3)
+    text_votes = text_votes or {}
     for node in nodes:
         nid = node["id"]
         if nid in color_map:
             continue
 
-        soft_out = [e for e in edges_by_source.get(nid, []) if e["type"] == "soft"]
-        pairs = []
-        for e in soft_out:
-            tgt_hsl = hsl_map.get(e["target"])
-            if tgt_hsl is not None:
-                pairs.append((tgt_hsl, float(e.get("weight", 0.1))))
+        text = {int(g): float(share) for g, share in text_votes.get(nid, {}).items()}
+        citations = citation_shares(edges_by_source.get(nid, []), node_map, hub_damping)
+        shares = with_floor(combine_evidence(citations, text), floor)
 
+        pairs = [(group_hsl.get(g, ORPHAN_HSL), w) for g, w in sorted(shares.items())]
         hsl = blend_hsl(pairs) if pairs else ORPHAN_HSL
-        hsl_map[nid] = hsl
         color_map[nid] = hsl_to_hex(*hsl)
         cluster_map[nid] = ORPHAN_CLUSTER
 

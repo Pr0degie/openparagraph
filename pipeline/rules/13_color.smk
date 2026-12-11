@@ -2,6 +2,7 @@
 # Input:  build/graph_nodes.json         (Stage 11 — nodes with degree/size)
 #         data/_global/layout.json       (Stage 12 — {node_id: {x, y}})
 #         data/_global/edges.json        (Stage 11 — hard + soft union)
+#         build/text_votes.json          (Stage 10 — text evidence for laws without a code)
 # Output: data/<jur>/nodes.json          (final node list: x, y, color, meta_cluster)
 #         data/_global/meta-taxonomy.json (FNA group → cluster + color, for frontend)
 
@@ -10,10 +11,14 @@ rule color:
         nodes="build/graph_nodes.json",
         layout=f"{DATA}/_global/layout.json",
         edges=f"{DATA}/_global/edges.json",
+        votes="build/text_votes.json",
         code=code("color_builder"),
     output:
         nodes=f"{DATA}/{JUR}/nodes.json",
         taxonomy=f"{DATA}/_global/meta-taxonomy.json",
+    params:
+        floor=config["color"]["derived_floor"],
+        hub_damping=config["color"]["hub_damping"],
     run:
         import json
         import logging
@@ -31,8 +36,12 @@ rule color:
 
         _log.info("Loaded %d nodes, %d layout entries, %d edges", len(nodes), len(layout), len(edges))
 
+        votes  = json.loads(Path(input.votes).read_text(encoding="utf-8"))
+
         nodes = merge_layout(nodes, layout)
-        nodes = assign_colors(nodes, edges)
+        nodes = assign_colors(
+            nodes, edges, text_votes=votes, floor=params.floor, hub_damping=params.hub_damping
+        )
 
         classified = sum(1 for n in nodes if n["meta_cluster"] != "unclassified")
         _log.info(
