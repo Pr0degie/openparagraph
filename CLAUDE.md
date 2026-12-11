@@ -31,11 +31,17 @@ Be selective.
 
 **At the end of every working session (before the user clears context or
 switches model), without being asked:**
-1. Update `docs/PROGRESS.md`:
-   - `## Current stage` if it changed
-   - `## Last session` — what we actually did
+1. Update `docs/PROGRESS.md`. It is read at the start of every session, so it
+   stays under ~80 lines:
+   - `## Current stage` if it changed — what holds now, not how we got there
+   - `## Last session` — what we actually did. **Replace** the previous entry,
+     never add a second one; the history is `git log`
    - `## Next concrete step` — the specific next action, not a vague goal
-   - `## Open questions / parked thoughts` — anything that came up but isn't worth acting on yet
+   - `## Open questions / parked thoughts` — anything that came up but isn't
+     worth acting on yet; delete entries that are done or no longer true
+
+   Measurements, reasons and findings that should outlast the session go into
+   the matching ADR, not into PROGRESS.
 2. If a non-trivial decision was made (real trade-off, alternatives weighed),
    create the next-numbered ADR in `docs/decisions/` using the format in that
    folder's README.

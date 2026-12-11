@@ -24,7 +24,7 @@ Legend: 🐍 pipeline · 🎨 frontend · 🚀 ops
   legend, the "Wachsen" year slider, look sliders, 2D / 2.5D / 3D as camera presets, law text in a window
   next to the light (ADR 015).
 
-Details and dates: `docs/PROGRESS.md`, the ADRs.
+Details and dates: the ADRs and `git log`.
 
 ---
 

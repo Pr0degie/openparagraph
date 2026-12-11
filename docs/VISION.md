@@ -41,7 +41,7 @@ Aus Fragerunden ab 2026-12-09. Wörtliche Antworten in Anführungszeichen.
 | Frage | Entscheidung |
 |---|---|
 | Raum | Echter 3D-Raum, eine Sporenwolke, durch die man hindurchfliegt. |
-| Umfang | Alle rund 6.100 Gesetze, auch Verordnungen und Bekanntmachungen. |
+| Umfang | Alle rund 6.100 Gesetze, auch Verordnungen und Bekanntmachungen. Nach dem ersten vollen Lauf bestätigt (09.12.): die 340 Münz-Bekanntmachungen bleiben drin und zählen mit, obwohl sie das Münzgesetz auf Platz 12 der meistzitierten heben. |
 | Bewegung | „Beides wäre in Ordnung, aber dauerhaft bewegen klingt besser." |
 | Schwache Geräte | Abgestuft: Wo die Leistung fehlt, sortiert sich die Wolke nur am Anfang und ruht dann. Wo sie reicht, bewegt sie sich dauerhaft. |
 | Geräte | Überall gleich, auch am Handy. Es soll „einfach so im Browser" laufen, ohne besondere Hardware. |
@@ -77,7 +77,4 @@ ist er änderbar.
 
 ## Offene Fragen
 
-- **Wirklich alle Gesetze?** Rund 230 Münz-Bekanntmachungen bilden eine der
-  größten Trauben, weil alle das Münzgesetz zitieren. Tobi hat „alle" gesagt;
-  nach dem ersten vollständigen Datenlauf noch einmal ansehen.
 - **Größe nach Zitaten oder nach allen Verweisen?** Siehe oben.
