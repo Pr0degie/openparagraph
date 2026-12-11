@@ -29,20 +29,16 @@ Starten:
 
 ## Last session
 2026-12-11/12. **Doku aufgeräumt, dann neue Farben für Gesetze ohne FNA-Code.**
-- Doku: diese Datei von 464 auf ~80 Zeilen (Ritual in `CLAUDE.md` angepasst);
-  `ARCHITECTURE.md` und `CLAUDE.md` gegen Code, Daten und CI korrigiert
-  (`validate` ist leer, keine PR-Prüfung, kein Hoster — jetzt Aufgaben in
-  ROADMAP Stufe 7); ADR 001/002/004/005 geprüft, je ein Nachtrag.
-  `diff-match-patch` aus der Pipeline entfernt.
-- Farben (ADR 016): Zitate und Text je zur Hälfte, stärkstes Gebiet mind. 60 %.
-  Vorher waren 1.481 Gesetze grau. Neu: `src/text_votes.py`, Regel
-  `text_votes`, `color:` in `config.yaml`. Nur `color` in `nodes.json` hat sich
-  geändert, die Karte ist dieselbe.
-- `web/src/cloud.ts` aufgeteilt (820 → 526 Zeilen): Daten, Geometrie,
-  CPU-Platzierung, Labels und Picking liegen in `web/src/cloud/`. Reines
-  Verschieben: vier Ansichten pixelgleich, elf Taps wählen dasselbe wie vorher.
-  Der Smoke-Test war rot (Rechtsklick traf je nach Tempo das Textfenster), jetzt
-  klickt er auf freie Fläche.
+- Doku: diese Datei gekürzt, `ARCHITECTURE.md` und `CLAUDE.md` auf den
+  Ist-Stand gebracht (`validate` leer, keine PR-Prüfung, kein Hoster → ROADMAP
+  Stufe 7), ADR 001/002/004/005 mit Nachträgen. `diff-match-patch` entfernt.
+- Farben (ADR 016): Zitate und Text je zur Hälfte, stärkstes Gebiet mind. 60 %;
+  vorher 1.481 Gesetze grau. Neu: `src/text_votes.py`, Regel `text_votes`,
+  `color:` in `config.yaml`. Nur `color` in `nodes.json` hat sich geändert.
+- `web/src/cloud.ts` aufgeteilt (820 → 526 Zeilen), die Teile liegen in
+  `web/src/cloud/`. Reines Verschieben: vier Ansichten pixelgleich, elf Taps
+  wählen dasselbe. Der Smoke-Test war rot (Rechtsklick traf je nach Tempo das
+  Textfenster) und klickt jetzt auf freie Fläche.
 
 ## Next concrete step
 1. **Zu Beginn zwei Dinge von Tobi holen:**
@@ -80,11 +76,9 @@ kopieren", dann als Standard in `web/src/tuning.ts` eintragen).
 - Mehrdeutige Namen: rund 125 Verweise fehlen weiter (ADR 011). Verweise auf
   eine alte Fassung landen bei der gleichnamigen Nachfolgerin — für den Graphen
   plausibel, für spätere Diffs nicht.
-- Nicht gemessen: ob das Layout unter Linux (CI) dieselbe Karte ergibt wie
-  unter Windows (ADR 013), und der volle Lauf mit GPU-Embeddings am Stück
-  (5:35 ist gerechnet) — beim nächsten vollen Lauf die Zeit notieren.
-- Bei gewähltem Gesetz zeigen zwei Läufe leicht verschiedene Namens-Labels
-  (das WebGL-Bild ist gleich); Ursache nicht gesucht.
-- Kleinkram: Stufe 09 fragt bei jedem Lauf den Hugging-Face-Hub
-  (`HF_HUB_OFFLINE=1` stellt das ab); `web/pnpm.yaml` doppelt
+- Nicht gemessen: Layout unter Linux (CI) gegen Windows (ADR 013); voller Lauf
+  mit GPU-Embeddings am Stück (5:35 ist gerechnet).
+- Kleinkram: bei gewähltem Gesetz zeigen zwei Läufe leicht verschiedene
+  Namens-Labels (WebGL-Bild gleich, Ursache offen); Stufe 09 fragt bei jedem
+  Lauf den Hugging-Face-Hub (`HF_HUB_OFFLINE=1`); `web/pnpm.yaml` doppelt
   `pnpm-workspace.yaml`; die Fixtures in `web/public/data` haben keine Texte.
