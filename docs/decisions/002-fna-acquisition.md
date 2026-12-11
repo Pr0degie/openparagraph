@@ -43,7 +43,9 @@ is best-effort enrichment only.**
 
 - New dependency **`pdfplumber`** (pulls `pdfminer.six`) — justified here and
   added to `pyproject.toml`. `pypdf` was rejected: it drops one of the two
-  columns. `beautifulsoup4` stays, now for the secondary buzer path.
+  columns. `beautifulsoup4` stays, now for the secondary buzer path
+  (removed 2026-12-11 with the unused buzer prototype; re-add when buzer
+  enrichment is actually built).
 - Coverage is **join-key limited, not content-limited.** A spike-level parser
   with exact title + abbr join reaches **53.5 % (3 279 / 6 124)**. The PDF holds
   3 789 coded entries (ceiling 61.9 % for 1:1 join), but ~60 % of the unmatched
