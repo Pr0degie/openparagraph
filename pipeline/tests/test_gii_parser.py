@@ -106,20 +106,6 @@ class TestParseEmptyInput:
         assert law.parse_warnings  # must warn about missing norms
 
 
-class TestZipUrl:
-    """Test the URL transformation logic from the spike script."""
-
-    def test_index_html_to_xml_zip(self):
-        from spikes.spike_a_data_shape import law_xml_zip_url
-        url = "https://www.gesetze-im-internet.de/bgb/index.html"
-        assert law_xml_zip_url(url) == "https://www.gesetze-im-internet.de/bgb/xml.zip"
-
-    def test_preserves_scheme_and_host(self):
-        from spikes.spike_a_data_shape import law_xml_zip_url
-        url = "https://www.gesetze-im-internet.de/stgb/index.html"
-        assert law_xml_zip_url(url).startswith("https://www.gesetze-im-internet.de/stgb/")
-
-
 def test_kurzue_is_parsed_when_present():
     xml = (
         b"<dokument><norm><metadaten><jurabk>AufenthG 2004</jurabk>"

@@ -2,7 +2,7 @@
 
 **Status:** accepted  
 **Date:** 2026-05-30  
-**Spike:** `docs/spike_a.md`, `data/spike_a/results.json`
+**Spike:** Spike A (notes and script removed 2026-12-11; in git history)
 
 ## Context
 

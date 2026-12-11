@@ -76,7 +76,7 @@ ARCHITECTURE.md in the same change.**
 /pipeline   Python + Snakemake. Stages 01–17 (see ARCHITECTURE.md §9).
 /web        Vite + TS + Three.js frontend (spore cloud, ADR 012).
 /data       Generated artifacts. NOT hand-edited. Output of the pipeline.
-/docs       Spike decision notes, ADRs.
+/docs       ADRs, progress, vision.
 ```
 
 ## Pipeline conventions (`/pipeline`)
@@ -150,7 +150,7 @@ check a real example:
 - `gii-toc.xml` lists every law's `xml.zip`.
 - A law's metadata block has `jurabk`, `amtabk`, `ausfertigung-datum`, `langue`.
 - FNA codes are **not** reliably in that XML — they come from the FNA source
-  (see Spike B note in `/docs`).
+  (see ADR 002).
 
 ## Style
 

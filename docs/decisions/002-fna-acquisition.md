@@ -2,7 +2,7 @@
 
 **Status:** accepted
 **Date:** 2026-05-30
-**Spike:** `docs/spike_b.md`, `pipeline/spikes/spike_b_fna.py`, `pipeline/spikes/spike_b_buzer.py`
+**Spike:** Spike B (notes and prototype scripts removed 2026-12-11; in git history)
 
 ## Context
 
@@ -56,5 +56,12 @@ is best-effort enrichment only.**
 - The PDF front matter also yields the **code → Sachgebiet-name taxonomy tree**
   for free — useful for labelling the 9 groups and sub-clusters later.
 - ARCHITECTURE.md §2.3, stage 05, and the risk table updated to match.
-- Spike artifacts (`data/spike_b/*`) are gitignored like Spike A's; the scripts
-  and these docs are the committed record.
+- PDF parsing lessons, now in `pipeline/src/fna_parser.py`: crop each page into
+  its two halves and read left-then-right (`pdfplumber` alone interleaves the
+  columns); the code regex must allow 1–4 digit prefixes (`\d{3,4}` silently
+  dropped all of main group 5, e.g. `51-1`); anchor a title's end on a
+  *numeric* `vom DD.MM.YYYY` (a spelled-out month belongs to a treaty title);
+  one aggressive normalization (drop `(abbr)`, accents, non-alphanumerics)
+  absorbs hyphenation, lost spaces and the "V ertrag" glyph artifact.
+- This ADR is the committed record; the spike notes and scripts were removed
+  on 2026-12-11 (git history has them).

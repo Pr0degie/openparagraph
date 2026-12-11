@@ -53,7 +53,7 @@ published by the BMJ as **annual PDF only** (since 2005). The per-law GII XML
 contains `fundstelle` but not a reliable FNA Sachgebiet code. The FNA has
 **nine** main divisions (Hauptgliederungspunkte), not eight.
 
-Acquisition **resolved by Spike B** (see ADR 002, `docs/spike_b.md`):
+Acquisition **resolved by Spike B** (see ADR 002):
 - **BMJ annual PDF (`recht.bund.de/.../FNA_<year>.pdf`) — PRIMARY.** A single
   authoritative download, no rate-limit risk; ideal for a reproducible pipeline.
   Parsing is painful (two-column layout, hyphenation, glyph artifacts, 1–4 digit

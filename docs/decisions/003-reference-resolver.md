@@ -2,7 +2,7 @@
 
 **Status:** superseded by 011  
 **Date:** 2026-05-30  
-**Spike:** `docs/spike_c.md`, `pipeline/spikes/spike_c_references.py`
+**Spike:** Spike C (notes and script removed 2026-12-11; in git history)
 
 ## Context
 

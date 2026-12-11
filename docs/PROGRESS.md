@@ -26,6 +26,10 @@ Wann der Branch nach `main` geht, sagt Tobi. Stufe 5 (Zeitachse) ist als
 „Wachsen"-Regler angefangen, Versionen/Diffs sind offen.
 
 ## Last session
+2026-12-11: Spike-Notizen (`docs/spike_{a,b,c}.md`) und `pipeline/spikes/`
+entfernt — überholt durch ADR 001/002/011 und den Code; die PDF-Parsing-Lektionen
+aus Spike B stehen jetzt in ADR 002. Davor:
+
 2026-12-10 (Windows). **Gesetzestext im Fenster neben dem Licht (ADR 015).**
 
 Tobi: „Ich will, dass wenn man ein Gesetz auswählt, in einem Fenster neben dem
@@ -420,13 +424,8 @@ Tobi am 09.12.2026: am Desktop sieht die Wolke gut aus. Nichts davon drängt:
 - Stage 05 work for later: lift FNA PDF coverage past 53.5% via fuzzy/token title
   matching + FNA-abbr↔jurabk join; pull code→Sachgebiet-name taxonomy tree from
   PDF front matter; add buzer enrichment behind a slow cached crawler.
-- ZIP files can contain non-XML entries (images). Spike scripts filter `.xml` only.
-- buzer may keep blocking this IP; the buzer prototype is expected to hit the 403
-  gateway block from a cold IP (documented, not a bug).
-- "einführungsgesetz" (66 citations from BGB): need a context-aware disambiguation
-  table (BGB→BGBEG, StGB→EGStGB, etc.) for Stage 08.
-- `data/spike_c/resolver_proto.json` (14 427 entries) is a useful starting point
-  for the Stage 02 slug_table; slug-to-slug identity layer is already correct.
+- buzer.de blocks crawlers (403 "use gateway to start", ADR 002) — any buzer
+  enrichment needs a slow, cached crawler.
 
 ## Stage checklist
 - [x] Stufe 0 — Foundation & de-risking spikes
