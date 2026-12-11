@@ -14,7 +14,7 @@ Aussehen, Ansichten 2D / 2,5D / 3D, Licht oder Kugel, Gesetzestext im Fenster
 neben dem Licht (`data/de-bund/laws/`, eine Datei je Gesetz, 198 MB).
 
 - Branch `feat/spore-cloud`, alles committet und gepusht; `main` unberührt.
-- Grün: pytest 275, `ruff check .`, `pnpm build`, `pnpm lint`, `pnpm test`.
+- Grün: pytest 273, `ruff check .`, `pnpm build`, `pnpm lint`, `pnpm test`.
 - Voller Pipeline-Lauf rund 5:35 min, reproduzierbar je Plattform (ADR 013/014).
 - Von Tobi abgenommen: die Wolke am Desktop (09.12.). Offen: Handy, Textfenster.
 
@@ -30,7 +30,11 @@ entfernt (überholt durch ADR 001/002/011), `beautifulsoup4` raus. `ROADMAP.md`
 nach der Vision neu geordnet (Stufe 5 Kern → 6 lebendige Wolke → 7 live),
 `VISION.md` auf Idee, Entscheidungen und offene Fragen gekürzt. Diese Datei von
 464 auf rund 70 Zeilen gekürzt und das Ritual in `CLAUDE.md` angepasst, damit
-sie nicht wieder wächst.
+sie nicht wieder wächst; drei Befunde, die nur hier standen, in ADR 011/012
+nachgetragen. `ARCHITECTURE.md` und `CLAUDE.md` gegen Code, Daten und CI
+geprüft und korrigiert: Stufe 17 `validate` ist eine leere Regel, es gibt keine
+PR-Prüfung und keinen Hoster, buzer ist nicht gebaut — steht jetzt so da und
+als Aufgaben in ROADMAP Stufe 7. `diff-match-patch` aus der Pipeline entfernt.
 
 ## Next concrete step
 1. **Textfenster: Tobi zu Beginn der Sitzung fragen, wie es am Bild wirkt**

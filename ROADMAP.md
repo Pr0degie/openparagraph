@@ -68,10 +68,15 @@ mid-range phone keeps a steady frame rate.
 **Goal: a stranger lands on the URL, gets it in 10 seconds, explores without
 instructions.**
 
-- 🚀 Merge `feat/spore-cloud` → `main` (only on Tobi's word); deploy (Vercel).
+- 🚀 Merge `feat/spore-cloud` → `main` (only on Tobi's word); set up the host
+  (Vercel) and decide how `/data` gets there — `vite build` does not copy it.
 - 🚀 Weekly data refresh (`.github/workflows/data-refresh.yml`): verify it still
   runs end to end on Linux after the Windows-era changes (GPU optional, law
   texts, runtime under the 6 h cap).
+- 🐍 Build stage 17 `validate` (a stub today: counts in range, no dangling
+  resolver entries, schema) and make the refresh depend on it, so it cannot
+  commit broken data unattended.
+- 🚀 Checks on pull requests: lint, type-check, tests on a small sample corpus.
 - 🎨 Loading / error states, about page, first-visit hint; sensible default
   slider values in `web/src/tuning.ts`.
 - 🚀 README with screenshots / a short clip, quick start.

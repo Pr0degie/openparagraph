@@ -10,7 +10,8 @@
 
 openparagraph renders the entire corpus of German federal law (~6,100 acts) as
 a living 3D "spore cloud" you fly through. Each law is a spore, a point of
-light; each statutory cross-reference (`§ 433 BGB → § 90 BGB`) is an edge.
+light; each law citing another (the BGB naming the HGB) is an edge — law to
+law, without the § number.
 Spores are colored by legal domain, sized by how often they are cited, and
 placed by a ForceAtlas2 layout so that densely cross-referencing laws cluster by
 topic on their own; each drifts around its place. Tapping a spore lights up its
@@ -62,7 +63,8 @@ Acquisition **resolved by Spike B** (see ADR 002):
   Parsing is painful (two-column layout, hyphenation, glyph artifacts, 1–4 digit
   code prefixes) — a spike-level parser reaches ~54 % exact coverage of the 6 123
   laws; fuzzy joining + better segmentation can push toward ~75–80 %.
-- **buzer.de FNA HTML — SECONDARY / best-effort enrichment.** Cleaner structure
+- **buzer.de FNA HTML — possible enrichment, not built** (the prototype was
+  removed on 2026-12-11). Cleaner structure
   (exact code per law) BUT an aggressive behavioural anti-bot ("use gateway to
   start" 403 / connection refusal) makes it unreliable for unattended CI. Use
   only a slow, jittered, disk-cached crawler; never depend on it.
@@ -81,14 +83,14 @@ Acquisition **resolved by Spike B** (see ADR 002):
                       │  Snakemake pipeline (Python)                │
                       │                                             │
    gii-toc.xml  ─────▶│  download → parse → classify(FNA)           │
-   kmein/gesetze ────▶│  → extract-refs → embed → neighbors         │
-   buzer.de (FNA) ───▶│  → build-graph → layout(FA2) → color        │
+   BMJ FNA PDF  ─────▶│  → extract-refs → embed → neighbors         │
+                      │  → build-graph → layout(FA2) → color        │
                       │  → texts → search-index → bundle             │
                       └──────────────────┬────────────────────────┘
                                          │ writes /data/**.json + commits
                       ┌──────────────────▼────────────────────────┐
                       │  Static frontend (Vite + TS + Three.js)     │
-                      │  served from Vercel / Netlify / GH Pages    │
+                      │  static host, not set up yet (§10)          │
                       └─────────────────────────────────────────────┘
 ```
 
@@ -105,6 +107,7 @@ not read yet — it is the source for the later version history (§2.1).
 | Pipeline language | **Python 3.12** | Best ecosystem for XML, graphs, embeddings, ML |
 | Orchestration | **Snakemake** | Incremental re-runs (skip unchanged stages); standard in data/research OSS |
 | Reference parsing | **Own dictionary matcher** (`src/ref_matcher.py`) | The corpus is closed, so every target law is known by name. Matching those names (declension-tolerant) finds ~4× the references `legal-reference-extraction` + resolver did, in seconds, with no dependency. See ADR 011 |
+| FNA classification | **`pdfplumber`** on the BMJ's annual FNA PDF | The only official source of the taxonomy; one download, no rate limits. See ADR 002 |
 | Embeddings | **`sentence-transformers` / `distiluse-base-multilingual-cased-v2`** | CPU-runnable on ~6k docs in minutes; multilingual = no model swap when EU law arrives. Uses a local NVIDIA GPU when there is one (15 s instead of 2 min); for that, Windows installs PyTorch's CUDA build (~1.9 GB) instead of PyPI's CPU-only wheel — see ADR 014 |
 | Layout | **`fa2_modified`** (pure-Python ForceAtlas2, Barnes-Hut + Cython) | Eliminates the Java/Gephi-Toolkit dependency entirely. Reproducible, Snakemake-native. |
 | Renderer | **Three.js, custom point shaders** ("spore cloud") | One scene (2D / 2.5D / 3D are camera presets of it): laws as glowing points, references as faint quads widened in screen space (GL lines are one pixel wide), two draw calls for the whole corpus so it runs on phones. Precomputed coords from the pipeline; motion is a shader drift, not physics. Replaced 3d-force-graph — see ADR 012 |
@@ -112,8 +115,8 @@ not read yet — it is the source for the later version history (§2.1).
 | Search | *(planned)* **FlexSearch** | Not a dependency yet; for full-text search later. Fastest client-side full-text index. Today: substring match over abbreviation + title, no library (§8) |
 | Build tool | **Vite** + TypeScript | Fast HMR, static output |
 | Frontend smoke test | **vitest** + **playwright-core** (dev only) | Drives an installed Chrome/Edge; `playwright-core` downloads no browser. A real browser is the only thing that compiles the shaders |
-| Hosting | **Vercel** (or Netlify / GH Pages) | Free static hosting, auto-rebuild on data commit |
-| CI / cron | **GitHub Actions** | Free for public repos; scheduled data refresh + PR checks |
+| Hosting | *(planned)* **Vercel** (or Netlify / GH Pages) | Not set up yet (§10). Free static hosting, auto-rebuild on data commit |
+| CI / cron | **GitHub Actions** | Free for public repos. Built: the weekly data refresh. Not built: checks on pull requests (§10) |
 
 ### Deferred / scale-out choices (do NOT adopt yet)
 - **GPU layout** (`cuGraph` ForceAtlas2 or Datashader `forceatlas2_layout`) — only when node count crosses ~100k (EU law). Note: a local RTX 4070 can run cuGraph for one-off layout precompute if CPU FA2 ever feels slow.
@@ -132,15 +135,15 @@ a painful schema migration when Landesrecht and EU law arrive.
 {
   "id": "de-bund/BGB",
   "slug": "bgb",                       // the source's key for the law; names its text file
-  "jurisdiction": "DE-BUND",
+  "jurisdiction": "de-bund",
   "jurabk": "BGB",
   "title": "Bürgerliches Gesetzbuch",
   "classification": { "scheme": "FNA", "code": "400-2", "main_group": 4 },
   "meta_cluster": "civil-law",        // mapped from classification.scheme→meta taxonomy
   "created_at": "1896-08-18",         // ausfertigung-datum
   "repealed_at": null,                 // null = currently in force
-  "x": 142.7, "y": -88.3,              // ForceAtlas2 output (union-graph coords)
-  "z": 88.1,                           // optional semantic depth (PCA of embeddings); only when layout.dimensions=3
+  "x": 142.7, "y": -88.3,              // place in the cloud: the FA2 map, opened up by the 3D relaxation (§7)
+  "z": 88.1,                           // depth in the cloud (starts as a PCA of the embeddings); only when layout.dimensions=3
   "fx": 12.4, "fy": -3.0,              // optional flat map for the 2D view, in frontend world units (layout.relax_flat)
   "color": "#4F8DFB",                  // resolved per §6 color logic
   "size": 24,                          // f(in_degree) — a law grows with the laws citing it
@@ -157,7 +160,7 @@ a painful schema migration when Landesrecht and EU law arrive.
   "type": "explicit",                  // explicit | soft (embedding)
   "weight": 1.0,                       // explicit refs = 1.0, soft/orphan edges ≈ 0.1
   "count": 12,                         // explicit only: how often the source names the target
-  "valid_from": "2021-04-01",          // best-effort; macro layer only knows existence
+  "valid_from": null,                  // always null so far; reserved for the later version history
   "valid_to": null
 }
 ```
@@ -189,7 +192,8 @@ diff-match-patch patches and a version index), next to these files.
 layout.json            # node id → {x, y[, z][, fx, fy]}
 search-index.json      # search documents {id, jurabk, title, desc}; the frontend does not load it yet
 meta-taxonomy.json     # classification scheme code → meta_cluster + color
-reference-resolver.json# "§ 433 BGB" → "de-bund/BGB" (for clickable refs)
+reference-resolver.json# matched name or abbreviation, lower-cased ("bgb", "grundgesetz") → node id;
+                       # for clickable refs, the frontend does not load it yet
 ```
 
 ---
@@ -214,7 +218,8 @@ edges) and the **semantic** graph (text similarity, soft edges, orphans only).
 ## 7. Layout
 
 - Build the graph on the **union of all laws ever** (including repealed ones), so
-  rewinding the time slider doesn't leave historical nodes position-less.
+  rewinding the time slider doesn't leave historical nodes position-less. (GII
+  holds only laws in force, so today that is simply every law in the corpus.)
 - Hard edges: explicit references, weight 1.0.
 - Soft edges: orphan→neighbor embedding links, weight ≈ 0.1 (enough to pull, not
   enough to dominate).
@@ -291,7 +296,9 @@ references read as fine mist rather than spaghetti, subtle node glow.
                        everything again, a parser change must not cost that)
 03 clone_history       stub: shallow-clone kmein/gesetze for the later version history (nothing reads it yet)
 04 parse_laws          XML → structured Law objects (lxml): provisions and division headings
-05 scrape_fna          BMJ FNA PDF parse (primary) + buzer enrichment (best-effort) → code→law mapping
+05 parse_fna_pdf       read the BMJ FNA PDF → entries (its own rule: the PDF changes once a
+                       year and is not parsed again on every run, ADR 013)
+   scrape_fna          join the entries to the laws by title/abbreviation → code→law mapping
 06 classify            attach FNA code + meta_cluster to each law
 07 extract_refs        match known law names + abbreviations in each law's text
                        (src/ref_matcher.py, ADR 011) → one record per source → target pair
@@ -305,21 +312,32 @@ references read as fine mist rather than spaghetti, subtle node glow.
 14 render_texts        per law: GII markup → clean HTML → laws/<slug>.json (src/text_renderer.py,
                        ADR 015). Versions and patches from git history: planned, a rule of its own
 15 search_index        search documents (abbreviation, title, short desc) for a later full-text index
-16 bundle              write /data/**.json in final shapes
-17 validate            assert node/edge counts, no dangling resolver entries, schema check
+16 bundle              the target to build: requires the files under /data. Writes nothing
+                       itself — each stage writes its output in its final shape
+17 validate            stub, not built: assert node/edge counts, no dangling resolver
+                       entries, schema check. Until then nothing checks the generated data
 ```
 
-Snakemake caches per stage: editing stage 13 (color) re-runs only 13→17, not the
-expensive download/parse/embed/layout work.
+Snakemake caches per stage: editing stage 13 (color) re-runs only 13 onward, not
+the expensive download/parse/embed/layout work.
 
 ---
 
 ## 10. Deployment & data freshness
 
-- **Frontend:** static bundle, deployed on push to `main` (Vercel auto-build).
-- **Data refresh:** scheduled GitHub Action (start with weekly; daily is overkill
-  since the upstream repos and gii-toc change infrequently). The action runs the
-  pipeline, commits regenerated `/data`, which triggers a frontend redeploy.
+Planned for Stufe 7 (`ROADMAP.md`); so far only the refresh workflow exists.
+
+- **Frontend:** static bundle, to be deployed on push to `main` (Vercel
+  auto-build). No host is set up yet, and `vite build` copies only `web/public`
+  into `dist` — how `/data` (with the law texts ~6,000 files, ~200 MB) reaches
+  the host is open (ADR 015).
+- **Data refresh:** `.github/workflows/data-refresh.yml`, weekly (daily is
+  overkill since gii-toc changes infrequently). It runs the pipeline and commits
+  the regenerated `/data`, which is meant to trigger the frontend redeploy. Not
+  verified since the pipeline changed in December 2026, and nothing checks the
+  data before the commit (stage 17 is a stub).
+- **Pull requests:** no checks run yet. Planned: lint, type-check and tests on a
+  small sample corpus, never the full build.
 - **Cost:** 0 €/month for a public repo.
 
 ---
@@ -328,14 +346,15 @@ expensive download/parse/embed/layout work.
 
 | Risk | Bites at | Mitigation |
 |---|---|---|
-| Reference recall < target | now | Dictionary matcher (ADR 011). Known gaps: names shared by several laws are dropped; references to single §§ are law-level only |
-| FNA only as PDF | Stufe 0 | **Resolved (ADR 002):** BMJ PDF parse primary (~54% coverage, improvable); buzer best-effort enrichment (anti-bot risk); orphans → embedding rule |
+| Reference recall < target | now | Dictionary matcher (ADR 011). Known gaps: a name shared by several laws is dropped unless one of two rules picks the target (~125 references still lost); references to single §§ are law-level only |
+| Nothing validates the generated data | Stufe 7 | Stage 17 is a stub (§9). Build it before the weekly refresh commits unattended |
+| FNA only as PDF | Stufe 0 | **Resolved (ADR 002):** BMJ PDF parse (~54% coverage, improvable); buzer enrichment possible but not built (anti-bot risk); orphans → embedding rule |
 | No pre-2021 version diffs | Later (time axis) | Document honestly; macro time slider still works via `ausfertigung-datum` |
 | GH Actions 6h job limit | Landesrecht | Incremental pipeline (process only changed laws) |
 | Initial payload size | Landesrecht / EU | Chunked storage + lazy-load full text on click; Three.js bundle ~1 MB (ADR 009) |
 | Three.js performance ceiling | EU (>100k nodes) | Points + one quad mesh are two draw calls, so rendering scales; label and picking loops are O(n) on the CPU and would need an index |
 | Node occlusion in 3D | now | Additive glow instead of solid spheres, search + fly-to, selection dims everything else (ADR 012) |
-| 3D relaxation is O(n²) per tick | Landesrecht | Minutes at ~6k laws; needs Barnes-Hut or a GPU pass beyond ~30k |
+| 3D relaxation is O(n²) per tick | Landesrecht | About 20 s at ~6k laws (blocked matrix products on up to 8 threads, ADR 012); needs Barnes-Hut or a GPU pass beyond ~30k |
 | CPU layout too slow | EU | GPU layout (cuGraph / Datashader); local RTX 4070 viable |
 | FNA is DE-Bund only | Landesrecht | Pluggable meta-taxonomy + per-scheme mapping tables |
 

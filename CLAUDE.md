@@ -135,8 +135,9 @@ ARCHITECTURE.md in the same change.**
 
 - Pipeline: pytest. Every parser/normalizer stage gets unit tests with real (small)
   fixture XML snippets committed under `pipeline/tests/fixtures/`.
-- The `17_validate` stage is the integration gate: node/edge counts in range, no
-  dangling resolver entries, schema valid. CI runs it on a small sample corpus.
+- The `17_validate` stage is meant to be the integration gate (node/edge counts
+  in range, no dangling resolver entries, schema valid). **It is still a stub**
+  — nothing checks the generated data yet (ROADMAP, Stufe 7).
 - Frontend: keep it light — `pnpm build` (type-check), `pnpm lint`, and
   `pnpm test`: one smoke test (`web/tests/smoke.test.ts`) that opens the page
   in a real, already installed browser (Chrome or Edge), uses every control
@@ -145,9 +146,12 @@ ARCHITECTURE.md in the same change.**
 
 ## CI / data
 
-- PRs run lint + type-check + tests on a **sample** corpus (not all 6000 laws).
-- The full data build runs on a **scheduled** action (weekly), commits `/data`,
-  and triggers the frontend redeploy. Don't run the full build in PR CI.
+- **No checks run on PRs yet** — run pytest, `ruff check .` and the `pnpm`
+  checks locally. When PR CI comes (ROADMAP, Stufe 7): lint + type-check + tests
+  on a **sample** corpus (not all 6000 laws), never the full build.
+- The full data build runs on a **scheduled** action (weekly,
+  `.github/workflows/data-refresh.yml`) and commits `/data`. The frontend
+  redeploy it is meant to trigger needs a host; none is set up yet.
 
 ## When stuck on data reality
 
