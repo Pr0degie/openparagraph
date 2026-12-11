@@ -30,11 +30,12 @@ entfernt (überholt durch ADR 001/002/011), `beautifulsoup4` raus. `ROADMAP.md`
 nach der Vision neu geordnet (Stufe 5 Kern → 6 lebendige Wolke → 7 live),
 `VISION.md` auf Idee, Entscheidungen und offene Fragen gekürzt. Diese Datei von
 464 auf rund 70 Zeilen gekürzt und das Ritual in `CLAUDE.md` angepasst, damit
-sie nicht wieder wächst; drei Befunde, die nur hier standen, in ADR 011/012
-nachgetragen. `ARCHITECTURE.md` und `CLAUDE.md` gegen Code, Daten und CI
-geprüft und korrigiert: Stufe 17 `validate` ist eine leere Regel, es gibt keine
-PR-Prüfung und keinen Hoster, buzer ist nicht gebaut — steht jetzt so da und
-als Aufgaben in ROADMAP Stufe 7. `diff-match-patch` aus der Pipeline entfernt.
+sie nicht wieder wächst. `ARCHITECTURE.md` und `CLAUDE.md` gegen Code, Daten
+und CI geprüft und korrigiert: Stufe 17 `validate` ist eine leere Regel, es gibt
+keine PR-Prüfung und keinen Hoster, buzer ist nicht gebaut — steht jetzt so da
+und als Aufgaben in ROADMAP Stufe 7. `diff-match-patch` aus der Pipeline
+entfernt. ADR-Audit: 001, 002, 004, 005 geprüft, Entscheidungen gelten, je ein
+Nachtrag mit dem Stand von heute.
 
 ## Next concrete step
 1. **Textfenster: Tobi zu Beginn der Sitzung fragen, wie es am Bild wirkt**
@@ -74,5 +75,7 @@ kopieren", dann als Standard in `web/src/tuning.ts` eintragen).
   überflüssig, nicht geprüft.
 - Kugel-Darstellung in 2D: alle Kugeln liegen auf einer Tiefe; wo sich zwei
   berühren, gewinnt die Zeichenreihenfolge.
-- FNA-Abdeckung aus dem PDF liegt bei 53,5 % (ADR 002); mehr ginge über
-  unscharfen Titelabgleich. buzer.de sperrt Crawler aus.
+- FNA-Abdeckung 53,6 % (ADR 002). Der Abgleich ist exakt und nutzt `kurzue`
+  und `amtabk` nicht; mehr ginge darüber und über unscharfen Titelabgleich.
+- Stufe 04 schreibt je Gesetz eine `.html` (266 MB in `build/`), die seit
+  ADR 015 niemand liest; `norm_id` hat ebenfalls keinen Leser (ADR 004).

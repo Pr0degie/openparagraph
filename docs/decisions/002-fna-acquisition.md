@@ -1,6 +1,6 @@
 # 002 — FNA acquisition: BMJ PDF primary, buzer secondary
 
-**Status:** accepted
+**Status:** accepted — the PDF path is built, buzer enrichment is not (addendum)
 **Date:** 2026-05-30
 **Spike:** Spike B (notes and prototype scripts removed 2026-12-11; in git history)
 
@@ -67,3 +67,16 @@ is best-effort enrichment only.**
   absorbs hyphenation, lost spaces and the "V ertrag" glyph artifact.
 - This ADR is the committed record; the spike notes and scripts were removed
   on 2026-12-11 (git history has them).
+
+## Addendum 2026-12-11 — what is built
+
+- Built: the PDF path. Reading the PDF is its own rule (`parse_fna_pdf`,
+  ADR 013); `scrape_fna` joins the entries to the laws.
+- Coverage on the current corpus is **53.6 % (3 301 / 6 153)** — still the
+  spike level. The join is exact: normalized `langue`, TOC title, `jurabk`,
+  slug. The fuzzy/token matching that was to lift it to ~75–80 % was never
+  built, and the join does not use `kurzue` or `amtabk` yet.
+- Not built: buzer enrichment (no code left) and the Sachgebiet-name tree from
+  the PDF front matter.
+- The 2 852 laws without a code take the embedding rule (ARCHITECTURE §6), as
+  decided.
