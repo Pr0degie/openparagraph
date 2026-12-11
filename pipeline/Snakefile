@@ -68,7 +68,7 @@ rule clone_history:
 # ---------------------------------------------------------------------------
 # 14  Law texts  →  rules/14_render_texts.smk
 #     (current text only; versions and patches from build/gesetze_history are
-#     Stufe 5 and will be a rule of their own)
+#     a later add-on, see ROADMAP "Later", and will be a rule of their own)
 # 15  Search index  →  rules/15_search_index.smk
 # ---------------------------------------------------------------------------
 

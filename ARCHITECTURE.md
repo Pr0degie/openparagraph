@@ -38,11 +38,11 @@ Consequence — the time dimension splits into two layers:
 
 | Layer | Source | Coverage |
 |---|---|---|
-| **Macro** — laws appearing / being repealed over decades | `ausfertigung-datum` in GII XML metadata (BGB = 1896-08-18) | Full history |
+| **Macro** — laws appearing over decades (GII holds only laws in force, so no repeals) | `ausfertigung-datum` in GII XML metadata (BGB = 1896-08-18) | Full history |
 | **Micro** — fine-grained version diffs per law | git history of `kmein/gesetze` | ~April 2021 → today |
 
 So: the global time slider that "grows the legal system over the decades" works
-(node birth/death). A per-law diff timeline — a later add-on, not built
+(node birth). A per-law diff timeline — a later add-on, not built
 (`docs/VISION.md`) — can be rich only for the last ~5 years. Say so in the UI
 when it exists; do not promise pre-2021 diffs.
 
@@ -74,7 +74,7 @@ Acquisition **resolved by Spike B** (see ADR 002):
 
 ```
                       ┌─────────────────────────────────────────┐
-                      │  GitHub Actions (scheduled, e.g. daily)   │
+                      │  GitHub Actions (scheduled, weekly)       │
                       └──────────────────┬────────────────────────┘
                                          │ runs
                       ┌──────────────────▼────────────────────────┐
@@ -107,7 +107,7 @@ not read yet — it is the source for the later version history (§2.1).
 | Reference parsing | **Own dictionary matcher** (`src/ref_matcher.py`) | The corpus is closed, so every target law is known by name. Matching those names (declension-tolerant) finds ~4× the references `legal-reference-extraction` + resolver did, in seconds, with no dependency. See ADR 011 |
 | Embeddings | **`sentence-transformers` / `distiluse-base-multilingual-cased-v2`** | CPU-runnable on ~6k docs in minutes; multilingual = no model swap when EU law arrives. Uses a local NVIDIA GPU when there is one (15 s instead of 2 min); for that, Windows installs PyTorch's CUDA build (~1.9 GB) instead of PyPI's CPU-only wheel — see ADR 014 |
 | Layout | **`fa2_modified`** (pure-Python ForceAtlas2, Barnes-Hut + Cython) | Eliminates the Java/Gephi-Toolkit dependency entirely. Reproducible, Snakemake-native. |
-| Renderer | **Three.js, custom point shaders** ("spore cloud") | One scene (2D / 2.5D / 3D are camera presets of it): laws as glowing points, references as faint lines, two draw calls for the whole corpus so it runs on phones. Precomputed coords from the pipeline; motion is a shader drift, not physics. Replaced 3d-force-graph — see ADR 012 |
+| Renderer | **Three.js, custom point shaders** ("spore cloud") | One scene (2D / 2.5D / 3D are camera presets of it): laws as glowing points, references as faint quads widened in screen space (GL lines are one pixel wide), two draw calls for the whole corpus so it runs on phones. Precomputed coords from the pipeline; motion is a shader drift, not physics. Replaced 3d-force-graph — see ADR 012 |
 | Diff engine | *(planned)* **diff-match-patch** | Not a dependency yet; for the later time axis with versions. Tiny client-side lib; reconstructs versions from base + forward patches |
 | Search | *(planned)* **FlexSearch** | Not a dependency yet; for full-text search later. Fastest client-side full-text index. Today: substring match over abbreviation + title, no library (§8) |
 | Build tool | **Vite** + TypeScript | Fast HMR, static output |
@@ -115,16 +115,16 @@ not read yet — it is the source for the later version history (§2.1).
 | Hosting | **Vercel** (or Netlify / GH Pages) | Free static hosting, auto-rebuild on data commit |
 | CI / cron | **GitHub Actions** | Free for public repos; scheduled data refresh + PR checks |
 
-### Deferred / scale-out choices (do NOT adopt in v1)
-- **GPU layout** (`cuGraph` ForceAtlas2 or Datashader `forceatlas2_layout`) — only when node count crosses ~100k (v3, EU law). Note: a local RTX 4070 can run cuGraph for one-off layout precompute if CPU FA2 ever feels slow.
+### Deferred / scale-out choices (do NOT adopt yet)
+- **GPU layout** (`cuGraph` ForceAtlas2 or Datashader `forceatlas2_layout`) — only when node count crosses ~100k (EU law). Note: a local RTX 4070 can run cuGraph for one-off layout precompute if CPU FA2 ever feels slow.
 - **`cosmos.gl`** renderer — 2D only, so not a fit for the 3D cloud (ADR 012). Live physics for all spores would need a GPU simulation of our own.
-- **Incremental pipeline** (process only changed laws) — required once a full rebuild can't finish inside the GitHub Actions 6h job limit (v2, Landesrecht).
+- **Incremental pipeline** (process only changed laws) — required once a full rebuild can't finish inside the GitHub Actions 6h job limit (Landesrecht).
 
 ---
 
 ## 5. Data model
 
-Jurisdiction-aware from day one, even though v1 only emits `DE-BUND`. This avoids
+Jurisdiction-aware from day one, even though only `DE-BUND` is emitted so far. This avoids
 a painful schema migration when Landesrecht and EU law arrive.
 
 ### Node (`/data/<jurisdiction>/nodes.json`, one entry per law)
@@ -328,16 +328,16 @@ expensive download/parse/embed/layout work.
 
 | Risk | Bites at | Mitigation |
 |---|---|---|
-| Reference recall < target | v1 | Dictionary matcher (ADR 011). Known gaps: names shared by several laws are dropped; references to single §§ are law-level only |
-| FNA only as PDF | v1 (Stufe 0) | **Resolved (ADR 002):** BMJ PDF parse primary (~54% coverage, improvable); buzer best-effort enrichment (anti-bot risk); orphans → embedding rule |
+| Reference recall < target | now | Dictionary matcher (ADR 011). Known gaps: names shared by several laws are dropped; references to single §§ are law-level only |
+| FNA only as PDF | Stufe 0 | **Resolved (ADR 002):** BMJ PDF parse primary (~54% coverage, improvable); buzer best-effort enrichment (anti-bot risk); orphans → embedding rule |
 | No pre-2021 version diffs | Later (time axis) | Document honestly; macro time slider still works via `ausfertigung-datum` |
-| GH Actions 6h job limit | v2 (Landesrecht) | Incremental pipeline (process only changed laws) |
-| Initial payload size | v2/v3 | Chunked storage + lazy-load full text on click; Three.js bundle ~1 MB (ADR 009) |
-| Three.js performance ceiling | v3 (>100k nodes) | Points + lines are two draw calls, so rendering scales; label and picking loops are O(n) on the CPU and would need an index |
-| Node occlusion in 3D | v1 | Additive glow instead of solid spheres, search + fly-to, selection dims everything else (ADR 012) |
-| 3D relaxation is O(n²) per tick | v2 (Landesrecht) | Minutes at ~6k laws; needs Barnes-Hut or a GPU pass beyond ~30k |
-| CPU layout too slow | v3 | GPU layout (cuGraph / Datashader); local RTX 4070 viable |
-| FNA is DE-Bund only | v2 | Pluggable meta-taxonomy + per-scheme mapping tables |
+| GH Actions 6h job limit | Landesrecht | Incremental pipeline (process only changed laws) |
+| Initial payload size | Landesrecht / EU | Chunked storage + lazy-load full text on click; Three.js bundle ~1 MB (ADR 009) |
+| Three.js performance ceiling | EU (>100k nodes) | Points + one quad mesh are two draw calls, so rendering scales; label and picking loops are O(n) on the CPU and would need an index |
+| Node occlusion in 3D | now | Additive glow instead of solid spheres, search + fly-to, selection dims everything else (ADR 012) |
+| 3D relaxation is O(n²) per tick | Landesrecht | Minutes at ~6k laws; needs Barnes-Hut or a GPU pass beyond ~30k |
+| CPU layout too slow | EU | GPU layout (cuGraph / Datashader); local RTX 4070 viable |
+| FNA is DE-Bund only | Landesrecht | Pluggable meta-taxonomy + per-scheme mapping tables |
 
 ---
 

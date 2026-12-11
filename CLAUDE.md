@@ -62,10 +62,10 @@ ARCHITECTURE.md in the same change.**
    one stage should not silently couple to another. Stages communicate only
    through files in `/data` (or stage-local temp dirs).
 3. **Jurisdiction-aware always.** Every node/edge carries a `jurisdiction` field
-   even though v1 only emits `DE-BUND`. Never hardcode `DE-BUND` assumptions into
+   even though only `DE-BUND` is emitted so far. Never hardcode `DE-BUND` assumptions into
    shared code — go through the meta-taxonomy layer.
 4. **Don't promise pre-2021 diffs.** Fine-grained version history starts ~April
-   2021. The macro time slider (node birth/death) uses `ausfertigung-datum` and
+   2021. The macro time slider (node birth) uses `ausfertigung-datum` and
    does cover full history; keep these two layers distinct.
 5. **No new heavy dependencies without a note.** If you add one, justify it in the
    PR description and in ARCHITECTURE.md §4.

@@ -1,10 +1,10 @@
 # openparagraph
 
-**A visual git for German law.** Every federal law as a node, every statutory
-cross-reference as an edge, laid out so that related laws cluster on their own —
-colored by legal domain, navigable through time.
+**German federal law as a living spore cloud.** Every federal law is a point of
+light, every statutory cross-reference a connection; related laws cluster on
+their own, colored by legal domain. Fly through it, tap a law, read its text.
 
-> Status: **in development** — pipeline, the 3D spore cloud and reading a law's text work; clickable references and the time axis are next. See [ROADMAP.md](./ROADMAP.md).
+> Status: **in development** — pipeline, the 3D spore cloud and reading a law's text work; clickable references are next. See [ROADMAP.md](./ROADMAP.md).
 
 ---
 
@@ -18,19 +18,20 @@ structure into a map you can explore.
 
 ## What it does
 
-- **Spore cloud.** A 3D WebGL cloud of all federal laws. Laws that
-  reference each other pull together; nine legal domains give nine colors.
-- **Drill in.** Click a law to read its full text. Every `§`-reference is a link —
-  click it to fly to the law it points at.
-- **Time travel.** A slider walks the corpus through history; watch laws appear
-  and disappear across the decades. Per-law version diffs for recent changes.
-- **Search.** Instant full-text search that lights up matching laws in the graph.
+- **Spore cloud.** A 3D WebGL cloud of all ~6,100 federal laws that drifts on
+  its own. Laws that reference each other pull together; nine legal domains give
+  nine colors; the more a law is cited, the larger it grows. Also as a flat map.
+- **Tap a law.** Its connections light up, a card names the laws it cites and
+  those citing it, and the law's full text opens beside it.
+  (Clickable `§`-references in the text are next.)
+- **Watch it grow.** A slider replays the corpus from 1870 to today, law by law
+  as each was enacted.
+- **Search.** Find a law by abbreviation or title and fly to it.
 
 ## How it works
 
 A Python [Snakemake](https://snakemake.github.io/) pipeline pulls the official
-XML from gesetze-im-internet.de and the git history from community law mirrors,
-finds cross-references by matching the names of all known laws in the text,
+XML from gesetze-im-internet.de, finds cross-references by matching the names of all known laws in the text,
 classifies laws by their Fundstellennachweis A (FNA) domain, computes a
 ForceAtlas2 layout, and emits static JSON. A Vite + TypeScript + Three.js
 frontend renders it as a 3D spore cloud. No server, no database — just static
@@ -52,7 +53,6 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design.
 All inputs are official works free of copyright (`Gesetze sind amtliche Werke`):
 
 - [gesetze-im-internet.de](https://www.gesetze-im-internet.de/gii-toc.xml) — current law XML
-- [kmein/gesetze](https://github.com/kmein/gesetze) — daily-updated git history (versions from ~April 2021)
 - [Fundstellennachweis A](https://www.recht.bund.de/) — legal-domain taxonomy
 
 ## Quick start
@@ -73,10 +73,10 @@ Or open the repo in the provided **dev container** for a one-click environment.
 
 ## Roadmap (short version)
 
-- **v1** — federal laws: cluster map, detail view, search, time slider
-- **v1.1** — mobile + DE/EN UI
-- **v2** — regulations + Landesrecht + draft-stage *branches* (DIP)
-- **v3** — EU law (EUR-Lex)
+- **Now** — finish the core (phone, clickable references), then a living cloud
+  (drag a spore, its neighbours respond), then go live.
+- **Later** — law versions with paragraph diffs (from ~2021), Landesrecht,
+  EU law, bills in progress (DIP), DE/EN interface.
 
 Full detail in [ROADMAP.md](./ROADMAP.md).
 
