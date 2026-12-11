@@ -112,7 +112,10 @@ test('the cloud loads and every control works without an error', async () => {
   await page.click('#read')
   expect(await page.isHidden('#reader')).toBe(false)
 
-  await page.mouse.click(640, 300, { button: 'right' })
+  // Left of the law and above the card: bare canvas. The middle of the screen
+  // is not — the text window slides over it once the picture has moved aside,
+  // and whether the click got there first depended on the machine's speed.
+  await page.mouse.click(200, 300, { button: 'right' })
   expect(await page.isHidden('#card')).toBe(true)
   expect(await page.isHidden('#reader')).toBe(true)
 
