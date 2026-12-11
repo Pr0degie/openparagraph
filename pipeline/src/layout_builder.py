@@ -111,8 +111,8 @@ _MAX_WORKERS = 8
 def spore_diameter(size: float) -> float:
     """How wide the frontend draws a law of this `size`, in its world units.
 
-    Mirrors `1 + size * 0.65` in web/src/cloud.ts — change one, change the
-    other. The flat map needs it to keep the lights from covering each other.
+    Mirrors `1 + size * 0.65` in web/src/cloud/spores.ts — change one, change
+    the other. The flat map needs it to keep the lights from covering each other.
     """
     return 1.0 + 0.65 * size
 

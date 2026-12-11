@@ -37,7 +37,12 @@ Starten:
 - Farben (ADR 016): Zitate und Text je zur Hälfte, stärkstes Gebiet mind. 60 %.
   Vorher waren 1.481 Gesetze grau. Neu: `src/text_votes.py`, Regel
   `text_votes`, `color:` in `config.yaml`. Nur `color` in `nodes.json` hat sich
-  geändert, die Karte ist dieselbe. `pnpm test` lief nicht (Frontend unverändert).
+  geändert, die Karte ist dieselbe.
+- `web/src/cloud.ts` aufgeteilt (820 → 526 Zeilen): Daten, Geometrie,
+  CPU-Platzierung, Labels und Picking liegen in `web/src/cloud/`. Reines
+  Verschieben: vier Ansichten pixelgleich, elf Taps wählen dasselbe wie vorher.
+  Der Smoke-Test war rot (Rechtsklick traf je nach Tempo das Textfenster), jetzt
+  klickt er auf freie Fläche.
 
 ## Next concrete step
 1. **Zu Beginn zwei Dinge von Tobi holen:**
@@ -78,6 +83,8 @@ kopieren", dann als Standard in `web/src/tuning.ts` eintragen).
 - Nicht gemessen: ob das Layout unter Linux (CI) dieselbe Karte ergibt wie
   unter Windows (ADR 013), und der volle Lauf mit GPU-Embeddings am Stück
   (5:35 ist gerechnet) — beim nächsten vollen Lauf die Zeit notieren.
+- Bei gewähltem Gesetz zeigen zwei Läufe leicht verschiedene Namens-Labels
+  (das WebGL-Bild ist gleich); Ursache nicht gesucht.
 - Kleinkram: Stufe 09 fragt bei jedem Lauf den Hugging-Face-Hub
   (`HF_HUB_OFFLINE=1` stellt das ab); `web/pnpm.yaml` doppelt
   `pnpm-workspace.yaml`; die Fixtures in `web/public/data` haben keine Texte.

@@ -1,9 +1,9 @@
 // GLSL for the spore cloud (ADR 012).
 //
 // Points and edge lines share one placement function, so a line's two ends move
-// exactly with the spores they connect. `driftAt` and `restPosition` in cloud.ts
-// mirror `drift` and `placeAt` here for picking and labels — change one, change
-// the other.
+// exactly with the spores they connect. `driftAt` and `Placement.rest` in
+// cloud/placement.ts mirror `drift` and `placeAt` here for picking and labels —
+// change one, change the other.
 
 const COMMON = /* glsl */ `
 uniform float uTime;       // seconds of drift; frozen while motion is off

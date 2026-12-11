@@ -110,7 +110,9 @@ ARCHITECTURE.md in the same change.**
 ## Frontend conventions (`/web`)
 
 - TypeScript, **pnpm**, Vite. Strict mode on.
-- **One renderer: the spore cloud** (ADR 012) — plain Three.js, every law a
+- **One renderer: the spore cloud** (ADR 012; `web/src/cloud.ts` conducts, its
+  parts — data arrays, geometry, CPU placement, labels, picking — live in
+  `web/src/cloud/`) — plain Three.js, every law a
   point in one `THREE.Points`, every reference a quad in one `THREE.Mesh`
   (widened in screen space, because GL lines are one pixel wide), drawn by the
   shaders in `web/src/shaders.ts`. One scene: the 2D / 2.5D / 3D views are
