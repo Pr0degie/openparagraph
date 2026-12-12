@@ -28,20 +28,26 @@ Starten:
   die Netzwerk-Adresse, die Vite ausgibt), `pnpm test` nach Shader-Änderungen.
 
 ## Last session
-2026-12-11/12. **Doku aufgeräumt, dann neue Farben für Gesetze ohne FNA-Code.**
-- Doku: diese Datei gekürzt, `ARCHITECTURE.md` und `CLAUDE.md` auf den
-  Ist-Stand gebracht (`validate` leer, keine PR-Prüfung, kein Hoster → ROADMAP
-  Stufe 7), ADR 001/002/004/005 mit Nachträgen. `diff-match-patch` entfernt.
-- Farben (ADR 016): Zitate und Text je zur Hälfte, stärkstes Gebiet mind. 60 %;
-  vorher 1.481 Gesetze grau. Neu: `src/text_votes.py`, Regel `text_votes`,
-  `color:` in `config.yaml`. Nur `color` in `nodes.json` hat sich geändert.
-- `web/src/cloud.ts` aufgeteilt (820 → 526 Zeilen), die Teile liegen in
-  `web/src/cloud/`. Reines Verschieben: vier Ansichten pixelgleich, elf Taps
-  wählen dasselbe. Der Smoke-Test war rot (Rechtsklick traf je nach Tempo das
-  Textfenster) und klickt jetzt auf freie Fläche.
+2026-12-12. **Drei organische Looks als Prototypen, noch nichts im Repo.**
+- Tobi: die Wolke sieht „viel zu sehr aus wie Planeten und Sterne und
+  Lichter", er will etwas „richtig krasses organisches lebendiges", premium.
+- Gebaut außerhalb des Repos, mit den echten Daten: A Myzel (Pilzgeflecht in
+  dunklem Humus), B Mikroskop (durchscheinende Zellen auf hellem Grund),
+  C Gewebe (Gesetze verschmelzen zu einem Organismus, Metaballs).
+- Liegt auf dem Desktop: `openparagraph-looks.png` (Vergleichsblatt),
+  `openparagraph-looks-live.html` (alle Looks live, eine Datei),
+  `openparagraph-looks-lab/` (Quellen; `looks/*.js`, Regler je Look im
+  `K`-Objekt, `node shot.mjs <look>` macht Bilder ohne Fenster).
+- Die Startansicht bleibt gemerkt (3D ist ohnehin Standard) – nichts geändert.
 
 ## Next concrete step
-1. **Zu Beginn zwei Dinge von Tobi holen:**
+0. **Tobi wählt einen Look** (oder eine Mischung). Dann erst: den gewählten in
+   den echten Renderer bauen – als weiterer Stil neben Licht/Kugel oder als
+   Ersatz, das ist noch zu fragen – mit Auswahl, Jahresregler, Labels, 2D/2,5D.
+   Schwachstellen der Prototypen: die Fäden kosten 0,7–1,5 Mio. Eckpunkte je
+   Bild (fürs Handy kürzen), nur in Chrome geprüft, Totale bei allen dreien
+   schwächer als die Nahsicht. Wird einer gewählt: ADR 017.
+1. **Außerdem zwei Dinge von Tobi holen:**
    - Wie wirken die neuen Farben in der echten Wolke, und soll bei Gesetzen
      *mit* Code, die in mehrere Gebiete verweisen, das eigene Gebiet künftig
      mit mind. 60 % zählen? Heute zählt es dort gar nicht (1.679 von 3.301,
