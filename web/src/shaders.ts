@@ -5,7 +5,7 @@
 // cloud/placement.ts mirror `drift` and `placeAt` here for picking and labels —
 // change one, change the other.
 
-const COMMON = /* glsl */ `
+export const COMMON = /* glsl */ `
 uniform float uTime;       // seconds of drift; frozen while motion is off
 uniform float uIntro;      // 0 → 1 while the spores fly in from the outside
 uniform float uDrift;      // drift amplitude in world units; 0 = at rest

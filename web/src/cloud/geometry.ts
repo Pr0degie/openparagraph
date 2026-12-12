@@ -1,5 +1,6 @@
 // The two things three.js draws: every law a point in one THREE.Points, every
-// reference a quad in one THREE.Mesh (ADR 012). Built once; afterwards only
+// reference a quad in one THREE.Mesh (ADR 012) — the geometry of the classic
+// look (looks/classic.ts). Built once; afterwards only
 // the per-vertex attributes `aDim` and `aLit` and the shared uniforms change.
 
 import * as THREE from 'three'
@@ -12,8 +13,6 @@ export interface CloudMeshes {
   pointGeo: THREE.BufferGeometry
   lineGeo: THREE.BufferGeometry
   pointMaterial: THREE.ShaderMaterial
-  /** Per spore: 1 = normal, below 1 = dimmed, above 1 = the selected one (attribute `aDim`). */
-  dim: Float32Array
   /** Per line vertex: 1 while the line touches the selected law (attribute `aLit`). */
   lit: Float32Array
 }
@@ -104,8 +103,8 @@ function lineGeometry(data: CloudData, lit: Float32Array): THREE.BufferGeometry 
   return lineGeo
 }
 
-export function buildMeshes(data: CloudData, uniforms: Record<string, THREE.IUniform>): CloudMeshes {
-  const dim = new Float32Array(data.spores.length).fill(1)
+/** `dim` is the cloud's per-law array; the points read it as `aDim`. */
+export function buildMeshes(data: CloudData, uniforms: Record<string, THREE.IUniform>, dim: Float32Array): CloudMeshes {
   const lit = new Float32Array((data.edgePairs.length / 2) * 4)
 
   const pointGeo = geometry({
@@ -119,5 +118,5 @@ export function buildMeshes(data: CloudData, uniforms: Record<string, THREE.IUni
   const pointMaterial = material(uniforms, POINT_VERTEX, POINT_FRAGMENT)
   const points = new THREE.Points(pointGeo, pointMaterial)
   points.renderOrder = 1 // always after the lines, so solid balls sit on top of them
-  return { points, lines, pointGeo, lineGeo, pointMaterial, dim, lit }
+  return { points, lines, pointGeo, lineGeo, pointMaterial, lit }
 }

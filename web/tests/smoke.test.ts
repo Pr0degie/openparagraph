@@ -78,9 +78,12 @@ test('the cloud loads and every control works without an error', async () => {
     await page.waitForTimeout(150)
     expect(await page.getAttribute(`#views button[data-view="${view}"]`, 'aria-pressed')).toBe('true')
   }
-  await page.selectOption('#look', 'ball')
-  await page.waitForTimeout(150)
-  await page.selectOption('#look', 'light')
+  // every look draws a few frames; the page reports the one that is drawing
+  for (const look of ['ball', 'myzel', 'mikroskop', 'gewebe', 'light']) {
+    await page.selectOption('#look', look)
+    await page.waitForFunction((name) => document.documentElement.dataset.look === name, look, { timeout: 10_000 })
+    await page.waitForTimeout(250)
+  }
 
   // sliders: one of each kind (shader uniform, camera, labels, selection)
   await page.click('#tuneBtn')

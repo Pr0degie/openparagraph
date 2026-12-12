@@ -1,6 +1,7 @@
 import './style.css'
-import { Cloud, YEAR_MIN, type MotionMode, type SporeStyle, type ViewMode } from './cloud'
+import { Cloud, YEAR_MIN, type MotionMode, type ViewMode } from './cloud'
 import { loadEdges, loadNodes, loadTaxonomy } from './data'
+import { isLookName } from './looks'
 import { Reader } from './reader'
 import { buildTuningPanel } from './tuning'
 import type { GraphNode, MetaTaxonomy } from './types'
@@ -112,25 +113,31 @@ async function main(): Promise<void> {
   }
   if (storedView === '2d' || storedView === '2.5d') setView(storedView, false)
 
-  // ── style: glowing lights or solid balls ───────────────────────────────────
+  // ── look: what a law and a reference are drawn as (ADR 017) ────────────────
   const LOOK_KEY = 'openparagraph.look'
   const look = el<HTMLSelectElement>('look')
+  // the page chrome follows the look: dark text over the light ones
+  cloud.onLook = (name, theme) => {
+    document.documentElement.dataset.look = name
+    document.documentElement.dataset.theme = theme
+    look.value = name
+  }
   look.onchange = () => {
-    cloud.setStyle(look.value as SporeStyle)
+    if (!isLookName(look.value)) return
+    void cloud.setLook(look.value)
     try {
       localStorage.setItem(LOOK_KEY, look.value)
     } catch {
       // not remembered, nothing else
     }
   }
+  let storedLook: string | null = null
   try {
-    if (localStorage.getItem(LOOK_KEY) === 'ball') {
-      look.value = 'ball'
-      cloud.setStyle('ball')
-    }
+    storedLook = localStorage.getItem(LOOK_KEY)
   } catch {
     // storage blocked: start with lights
   }
+  void cloud.setLook(isLookName(storedLook) ? storedLook : 'light')
 
   // ── selection + info card ──────────────────────────────────────────────────
   const chips = (box: HTMLElement, heading: HTMLElement, list: number[]) => {

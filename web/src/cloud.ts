@@ -1,11 +1,13 @@
-// The spore cloud renderer (ADR 012): every law is one glowing point, every
-// explicit reference one faint line. Positions, colours and sizes come from the
-// pipeline; this file only draws them and keeps them gently moving.
+// The spore cloud renderer (ADR 012): every law is one body, every explicit
+// reference one connection. Positions, colours and sizes come from the
+// pipeline; this file places them and keeps them gently moving.
 //
 // This is the conductor: camera, views, selection, the sliders and the frame
-// loop. The parts live in ./cloud/ —
+// loop. What a law and a reference look like is the look's business (ADR 017,
+// ./looks/) — one is active at a time and draws the frame. The parts that are
+// the same for every look live in ./cloud/ —
 //   spores.ts     nodes and edges → who cites whom, one array per spore property
-//   geometry.ts   those arrays → the points and the line quads three.js draws
+//   geometry.ts   those arrays → the points and line quads of the classic look
 //   placement.ts  where a spore is, on the CPU (mirror of the vertex shaders)
 //   labels.ts     the names next to the most-cited laws
 //   picking.ts    a tap → the spore under it
@@ -14,21 +16,23 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { GraphEdge, GraphNode } from './types'
 import { defaultTuning, type TuneKey } from './tuning'
-import { buildMeshes } from './cloud/geometry'
 import { Labels } from './cloud/labels'
 import { bindTaps, nearestSpore } from './cloud/picking'
 import { Placement } from './cloud/placement'
 import { prepareCloud, type CloudData, type Spore } from './cloud/spores'
+import { LOOKS, type LookName } from './looks'
+import { createClassic } from './looks/classic'
+import type { Look, LookHost, SharedUniforms } from './looks/look'
 
 export { YEAR_MIN } from './cloud/spores'
 export type { Spore } from './cloud/spores'
+export type { LookName } from './looks'
 
 const INTRO_SECONDS = 4.5
 const AUTO_MIN_FPS = 28 // below this, "auto" motion switches the drift off
 const BASE_FOV = 55 // spore sizes are tuned for this field of view
 
 export type MotionMode = 'auto' | 'on' | 'off'
-export type SporeStyle = 'light' | 'ball'
 
 /** Three ways to look at the one cloud — camera presets, not separate renderers. */
 export type ViewMode = '2d' | '2.5d' | '3d'
@@ -55,15 +59,16 @@ export class Cloud {
   onStatus: (motionOn: boolean, fps: number | null) => void = () => {}
   /** Called after every drawn frame: where the selected law sits on screen (null: none, or behind the camera). */
   onAnchor: (at: ScreenAnchor | null) => void = () => {}
+  /** Called when another look has taken over the drawing. */
+  onLook: (name: LookName, theme: 'dark' | 'light') => void = () => {}
 
   private readonly n: number
   private readonly renderer: THREE.WebGLRenderer
-  private readonly scene = new THREE.Scene()
   private readonly camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 1, 3000)
   private readonly controls: OrbitControls
   /** The look, as set by the sliders (tuning.ts). */
   private readonly t = defaultTuning()
-  private readonly uniforms = {
+  private readonly uniforms: SharedUniforms = {
     uTime: { value: 0 },
     uIntro: { value: 0 },
     uDrift: { value: 0 },
@@ -71,6 +76,7 @@ export class Cloud {
     uPx: { value: 1 },
     uSelected: { value: 0 },
     uViewport: { value: new THREE.Vector2(1, 1) },
+    uFocus: { value: HOME_DISTANCE },
     uSize: { value: this.t.size },
     uSizeContrast: { value: this.t.sizeContrast },
     uGlow: { value: this.t.glow },
@@ -85,17 +91,17 @@ export class Cloud {
     uFog: { value: this.t.fog },
     uDepth: { value: 1 },
     uFlat: { value: 0 },
-    uBall: { value: 0 },
   }
 
   private readonly data: CloudData
   private readonly placement: Placement
   private readonly labels: Labels
-  private readonly dim: Float32Array // per spore, see CloudMeshes
-  private readonly lit: Float32Array // per line vertex, see CloudMeshes
-  private readonly pointMaterial: THREE.ShaderMaterial
-  private readonly pointGeo: THREE.BufferGeometry
-  private readonly lineGeo: THREE.BufferGeometry
+  private readonly dim: Float32Array // per spore: 1 = normal, below 1 = dimmed, above 1 = the selected one
+  private readonly lit: Float32Array // per reference: 1 while it touches the selected law
+  private readonly host: LookHost
+  private look: Look
+  private lookName: LookName = 'light'
+  private lookRequest = 0 // counts setLook calls, so a slow download cannot overtake a later choice
   private frameDistance = HOME_DISTANCE // camera distance that frames the current view
 
   private width = 1
@@ -140,17 +146,21 @@ export class Cloud {
     this.yearMax = data.yearMax
     this.placement = new Placement(data, this.uniforms, this.t)
 
-    const meshes = buildMeshes(data, this.uniforms)
-    this.dim = meshes.dim
-    this.lit = meshes.lit
-    this.pointGeo = meshes.pointGeo
-    this.lineGeo = meshes.lineGeo
-    this.pointMaterial = meshes.pointMaterial
-    this.scene.add(meshes.lines, meshes.points)
+    this.dim = new Float32Array(this.n).fill(1)
+    this.lit = new Float32Array(data.edgePairs.length / 2)
 
-    // ── renderer, camera, controls ───────────────────────────────────────────
+    // ── renderer, look, camera, controls ─────────────────────────────────────
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-    this.renderer.setClearColor(0x060a0c, 1)
+    this.host = {
+      renderer: this.renderer,
+      camera: this.camera,
+      data,
+      uniforms: this.uniforms,
+      dim: this.dim,
+      lit: this.lit,
+      defaults: defaultTuning(),
+    }
+    this.look = createClassic(this.host, false)
     this.camera.position.set(0, 40, 340)
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enableDamping = true
@@ -197,16 +207,14 @@ export class Cloud {
       for (const j of spore.citedBy) this.dim[j] = 1
       for (const j of spore.cites) this.dim[j] = 1
       this.dim[index] = 1.6
-      for (let k = 0; k < pairs.length / 2; k++) {
-        const on = pairs[k * 2] === index || pairs[k * 2 + 1] === index ? 1 : 0
-        this.lit.fill(on, k * 4, k * 4 + 4)
+      for (let k = 0; k < this.lit.length; k++) {
+        this.lit[k] = pairs[k * 2] === index || pairs[k * 2 + 1] === index ? 1 : 0
       }
       this.uniforms.uSelected.value = 1
       this.labels.setSelected(this.name(index))
       if (flyTo) this.flyTo(index)
     }
-    this.pointGeo.attributes.aDim.needsUpdate = true
-    this.lineGeo.attributes.aLit.needsUpdate = true
+    this.look.selectionChanged()
     this.dirty = true
   }
 
@@ -242,16 +250,35 @@ export class Cloud {
     return this.motionMode
   }
 
-  /** Light: additive glow, everything shines through. Ball: solid shaded
-   *  spheres that hide what is behind them — same points, other material state. */
-  setStyle(style: SporeStyle): void {
-    const ball = style === 'ball'
-    this.uniforms.uBall.value = ball ? 1 : 0
-    this.pointMaterial.blending = ball ? THREE.NormalBlending : THREE.AdditiveBlending
-    this.pointMaterial.depthTest = ball
-    this.pointMaterial.depthWrite = ball
-    this.pointMaterial.needsUpdate = true
+  get lookNow(): LookName {
+    return this.lookName
+  }
+
+  /**
+   * Hands the drawing to another look (ADR 017). Looks other than the classic
+   * one are downloaded on first use; until the new one is ready — or if it
+   * fails — the current look keeps drawing.
+   */
+  async setLook(name: LookName): Promise<void> {
+    const request = ++this.lookRequest
+    if (name !== this.lookName && !this.look.morph?.(name)) {
+      let next: Look
+      try {
+        const create = await LOOKS[name]()
+        if (request !== this.lookRequest) return // a later choice has taken over
+        next = create(this.host)
+      } catch (error) {
+        console.error(`look "${name}" failed to start`, error)
+        return
+      }
+      this.look.dispose()
+      this.look = next
+      next.resize(this.width, this.height, this.ratio)
+      next.selectionChanged()
+    }
+    this.lookName = name
     this.dirty = true
+    this.onLook(name, this.look.theme)
   }
 
   get view(): ViewMode {
@@ -423,6 +450,7 @@ export class Cloud {
     this.uniforms.uPx.value = this.height * ratio * 0.9 * (halfTan(BASE_FOV) / halfTan(this.t.fov))
     this.uniforms.uViewport.value.set(this.width * ratio, this.height * ratio)
     this.uniforms.uLineWidth.value = this.t.lineWidth * ratio
+    this.look.resize(this.width, this.height, ratio)
     this.dirty = true
   }
 
@@ -500,7 +528,8 @@ export class Cloud {
       // at rest nothing changes, so nothing is drawn — this is what spares weak devices
       if (!this.dirty) return
       this.dirty = false
-      this.renderer.render(this.scene, this.camera)
+      this.uniforms.uFocus.value = this.camera.position.distanceTo(this.controls.target)
+      this.look.render()
 
       this.labels.update({
         camera: this.camera,
