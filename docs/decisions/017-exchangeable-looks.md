@@ -83,3 +83,26 @@ Der Renderer bleibt einer; **was** er zeichnet, wird ein austauschbarer *Look*
 - Wer etwas für alle Looks braucht (neuer Zustand, neuer Regler), baut es in
   `cloud.ts` und den Vertrag, nicht in einen Look.
 - Auf einem echten Handy ist keiner der drei neuen Looks gemessen.
+
+## Was gebaut wurde (2026-12-12)
+
+| Look | Grund | Gesetz | Verweis | Durchgänge je Bild | Eckpunkte Verweise |
+|---|---|---|---|---|---|
+| Licht / Kugel | dunkel | Punkt | Viereck, gerade | 1 | 99 Tsd. |
+| Myzel | dunkel | Pilz mit Hut und Stiel | Hyphe, 8 Abschnitte | Filz in ein Viertelbild, dann 1 | 444 Tsd. |
+| Mikroskop | hell | gefärbte Zelle, Form je Rechtsgebiet | Strang, 7 Abschnitte | Absorption in ein Zwischenbild, dann 1 | 395 Tsd. |
+| Gewebe | hell | Zelle im Gewebe + Zellkern | Ader, 8 Abschnitte, nur kurze und wenige lange | Feld in ein Zwischenbild, dann 1 | 444 Tsd., die meisten verworfen |
+
+- Die Entwürfe hatten 0,7–1,5 Mio. Eckpunkte für die Verweise und bis zu drei
+  Vollbild-Durchgänge; im Renderer ist es je Look ein Vollbild-Durchgang.
+- Die Bündel: Seite 558 kB (145 kB gzip, wie zuvor), je neuem Look 22–29 kB
+  (8–11 kB gzip), erst beim Auswählen geladen.
+- **Grenze von 16 Vertex-Attributen:** `ShaderMaterial` deklariert auch
+  `normal` und `uv`, der Browser zählt deklarierte Attribute. Alle drei Looks
+  sind daran gestoßen und zeichnen ihre Verweise mit `RawShaderMaterial` oder
+  gepackten Attributen (Hinweis in `looks/instances.ts`).
+- Gewebe braucht Half-Float-Zwischenbilder und bricht ohne sie ab (der alte
+  Look bleibt); Myzel und Mikroskop haben einen 8-Bit-Ausweg, der ungeprüft ist.
+- Geprüft ist jeder Look ohne Fenster in Chrome: ganze Wolke, Auswahl, 2D,
+  Jahresfilter, Handygröße — keine Konsolenfehler, Bildrate über der
+  Auto-Schwelle. Nicht geprüft: echtes Handy, Firefox, Safari.

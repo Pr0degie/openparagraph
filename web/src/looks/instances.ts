@@ -4,6 +4,14 @@
 // and `placeAt(aOtherStart, aOther, aOtherHome, aOtherFlat, aOtherSeed)` the
 // far end's. The per-vertex shape comes from the look and must not be called
 // `position` — that name is the law's resting place here.
+//
+// Mind the limit of 16 vertex attributes: a `ShaderMaterial` also declares
+// three's own `normal` and `uv`, and the browser counts declared attributes,
+// used or not. `referenceInstances` with `stripShape` already fills all 16 —
+// one more and the program fails to link ("Too many attributes"). All three
+// organic looks therefore draw their references with a `RawShaderMaterial` or
+// drop attributes they do not need (`geometry.deleteAttribute`) and pack their
+// own values into a vec4.
 
 import * as THREE from 'three'
 import type { LookHost } from './look'
