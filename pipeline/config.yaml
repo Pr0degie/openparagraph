@@ -5,20 +5,32 @@ jurisdiction: "de-bund"
 
 sources:
   gii_toc: "https://www.gesetze-im-internet.de/gii-toc.xml"
+  law_page: "https://www.gesetze-im-internet.de/{slug}/"   # official page of one law; the reader links to it
   history_repo: "https://github.com/kmein/gesetze"   # daily-updated git history (~2021+)
   fna_pdf_year: 2023   # update annually; URL pattern: recht.bund.de/.../FNA_{year}.pdf
 
 embeddings:
   model: "distiluse-base-multilingual-cased-v2"
   fields: ["title", "opening_text"]   # what gets embedded per law
+  device: "auto"   # GPU if there is one, else CPU; "cpu" forces the CPU (ADR 014)
 
 orphan_neighbors:
   k: 5
   soft_edge_weight: 0.1
 
+# Colour of the laws without an FNA code (ADR 016): a blend of the domains
+# their citations and their text point to, half each.
+color:
+  text_neighbors: 5        # how many most-similar coded laws vote for the text half
+  hub_damping: 2.0         # a cited law counts 1 / log(2 + in_degree)^this; 0 = every citation alike
+  derived_floor: 0.6       # minimum weight of the strongest domain in the blend; 0 = free mixing
+
 layout:
   seed: 42                 # fixed for reproducible coordinates
-  iterations: 2000
+  # 500, not 2000: measured on the full graph, the relaxed result is no better
+  # with more (cited laws are as close together either way), and two seeds at
+  # 2000 differ more from each other than 500 differs from 2000. Saves ~6 min.
+  iterations: 500
   scaling_ratio: 8.0       # was 2.0 — higher = stronger node repulsion, prevents clumping
   gravity: 0.3             # was 1.0 — lower = less pull toward center, allows spreading
   strong_gravity: false
@@ -31,6 +43,37 @@ layout:
   z_source: "pca-embeddings"   # z = a principal component of the stage-09 embeddings
   z_scale: 6000.0              # ≈ x/y std, so z spread is comparable to the map
   z_component: 0               # which principal component becomes z
+  # 3D relaxation (ADR 012): starting from FA2 x/y + PCA z, a short spring
+  # simulation spreads the dense core into a real 3D cloud. Coordinates are
+  # rescaled to an RMS radius of `radius` first; distances are in that unit.
+  # Deterministic. Exact pairwise repulsion: about 20 seconds for ~6k laws.
+  relax_3d:
+    enabled: true
+    ticks: 300
+    radius: 100.0
+    hard_distance: 7.0         # rest length of a reference
+    soft_distance: 12.0        # rest length of an embedding-neighbour edge
+    hard_strength: 0.9         # divided by the smaller degree of the two laws
+    soft_strength: 0.05
+    repulsion: 9.0
+    repulsion_range: 120.0     # laws further apart than this ignore each other
+    centering: 0.01            # weak pull to the middle; keeps strays in view
+  # Flat map for the 2D view: the FA2 x/y relaxed in the plane, with laws
+  # pushed apart until their lights no longer cover each other. Output is in
+  # the frontend's world units (see spore_diameter in layout_builder.py).
+  relax_flat:
+    enabled: true
+    ticks: 200
+    radius: 130.0              # RMS radius the FA2 map is scaled to first
+    hard_distance: 6.0
+    soft_distance: 10.0
+    hard_strength: 0.9
+    soft_strength: 0.05
+    repulsion: 6.0
+    repulsion_range: 60.0
+    centering: 0.01
+    collide: 0.7               # share of an overlap resolved per tick
+    spacing: 1.0               # share of a light's drawn diameter kept free
 
 validation:
   min_nodes: 5000

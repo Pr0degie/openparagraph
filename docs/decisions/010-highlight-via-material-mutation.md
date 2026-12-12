@@ -1,6 +1,6 @@
 # 010 — Visuelle Zustände (Highlight, Dimmen) via imperative Material-Mutation
 
-**Status:** accepted
+**Status:** superseded by 012
 **Date:** 2026-05-31
 
 ## Context

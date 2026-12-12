@@ -8,11 +8,15 @@ grounds.
 
 ## When to write one
 
-- Stufe 0 spikes always produce one (Spike A → 001, Spike B → 002, Spike C → 003).
+- The Stufe 0 spikes each produced one (Spike A → 001, Spike B → 002,
+  Spike C → 003); their notes and scripts are gone, the ADRs are the record.
 - Any time a session reaches a decision with real trade-offs (e.g. "we chose
   forward patches over reverse patches because …").
 - Any time you flip an earlier decision — write a *new* ADR that supersedes the
   old one. Never edit history.
+- When facts around a decision change but the decision stands, append a dated
+  `## Addendum YYYY-MM-DD` and, if needed, qualify the status line. The
+  original text stays as it was.
 
 ## Format
 

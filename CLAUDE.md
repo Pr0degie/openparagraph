@@ -20,6 +20,7 @@ Don't start touching files until that handshake is done.
 
 | File | When to read |
 |---|---|
+| `docs/VISION.md` | When a task touches what the product should be or feel like, or before proposing a new feature. Holds Tobi's original idea and the product decisions. |
 | `ARCHITECTURE.md` | Only when the task touches design. Skim the relevant section; don't re-read top to bottom. |
 | `ROADMAP.md` | When transitioning into a new stage, or when the user asks "what's the goal of Stufe X?" |
 | Older ADRs in `docs/decisions/` | When working in the area they cover (e.g. reading `003-layout-stability.md` before touching layout code) |
@@ -30,11 +31,17 @@ Be selective.
 
 **At the end of every working session (before the user clears context or
 switches model), without being asked:**
-1. Update `docs/PROGRESS.md`:
-   - `## Current stage` if it changed
-   - `## Last session` — what we actually did
+1. Update `docs/PROGRESS.md`. It is read at the start of every session, so it
+   stays under ~80 lines:
+   - `## Current stage` if it changed — what holds now, not how we got there
+   - `## Last session` — what we actually did. **Replace** the previous entry,
+     never add a second one; the history is `git log`
    - `## Next concrete step` — the specific next action, not a vague goal
-   - `## Open questions / parked thoughts` — anything that came up but isn't worth acting on yet
+   - `## Open questions / parked thoughts` — anything that came up but isn't
+     worth acting on yet; delete entries that are done or no longer true
+
+   Measurements, reasons and findings that should outlast the session go into
+   the matching ADR, not into PROGRESS.
 2. If a non-trivial decision was made (real trade-off, alternatives weighed),
    create the next-numbered ADR in `docs/decisions/` using the format in that
    folder's README.
@@ -61,10 +68,10 @@ ARCHITECTURE.md in the same change.**
    one stage should not silently couple to another. Stages communicate only
    through files in `/data` (or stage-local temp dirs).
 3. **Jurisdiction-aware always.** Every node/edge carries a `jurisdiction` field
-   even though v1 only emits `DE-BUND`. Never hardcode `DE-BUND` assumptions into
+   even though only `DE-BUND` is emitted so far. Never hardcode `DE-BUND` assumptions into
    shared code — go through the meta-taxonomy layer.
 4. **Don't promise pre-2021 diffs.** Fine-grained version history starts ~April
-   2021. The macro time slider (node birth/death) uses `ausfertigung-datum` and
+   2021. The macro time slider (node birth) uses `ausfertigung-datum` and
    does cover full history; keep these two layers distinct.
 5. **No new heavy dependencies without a note.** If you add one, justify it in the
    PR description and in ARCHITECTURE.md §4.
@@ -73,9 +80,9 @@ ARCHITECTURE.md in the same change.**
 
 ```
 /pipeline   Python + Snakemake. Stages 01–17 (see ARCHITECTURE.md §9).
-/web        Vite + TS + Three.js (3d-force-graph) frontend.
+/web        Vite + TS + Three.js frontend (spore cloud, ADR 012).
 /data       Generated artifacts. NOT hand-edited. Output of the pipeline.
-/docs       Spike decision notes, ADRs.
+/docs       ADRs, progress, vision.
 ```
 
 ## Pipeline conventions (`/pipeline`)
@@ -86,19 +93,46 @@ ARCHITECTURE.md in the same change.**
   layout seed lives in config so re-runs reproduce coordinates).
 - Use **lxml** for XML. The GII source XML is dirty (style markup, not pure
   semantics) — handle malformed input gracefully, log, continue.
-- References: always go through `legal-reference-extraction`; do not hand-roll
-  regex parsing of `§` citations.
+- References: go through `src/ref_matcher.py` (ADR 011) — it looks up the known
+  law names and abbreviations in the text. Do not add a second extraction path
+  and do not bring back `legal-reference-extraction`.
+- Law texts for the reader: go through `src/text_renderer.py` (ADR 015). It
+  builds HTML from a fixed list of tags and escapes all text — never pass source
+  markup through, the frontend inserts the result as markup.
 - Heavy stages (download, embed, layout) must cache so editing a downstream stage
   doesn't re-run them. Trust Snakemake's input/output declarations to do this.
+- Every rule lists the `src` modules it imports as inputs: `code=code("ref_matcher")`
+  (helper in the Snakefile; include what those modules import from `src`).
+  Snakemake does not see changes to imported modules otherwise, and a fix in
+  `src/` would leave all outputs "up to date". Keep the list in step with the
+  imports when you touch a rule.
 
 ## Frontend conventions (`/web`)
 
 - TypeScript, **pnpm**, Vite. Strict mode on.
-- **One renderer: Three.js via `3d-force-graph`** (ADR 009) for all three views
-  (2D / 2.5D / 3D), switched by URL hash. Drive search-highlight and hover via
-  the node color/size/opacity **accessor functions** (recompute over a reactive
-  highlight set) — do not mutate the graph for transient visual state. The old
-  sigma.js renderer is archived under `web/archive/sigma-2d/`.
+- **One renderer: the spore cloud** (ADR 012; `web/src/cloud.ts` conducts, its
+  parts — data arrays, CPU placement, labels, picking — live in
+  `web/src/cloud/`) — plain Three.js, one WebGL renderer, one camera. The
+  2D / 2.5D / 3D views are camera presets plus a depth uniform, never a second
+  renderer. Transient visual state (selection, year filter, the sliders in
+  `web/src/tuning.ts`) goes through attributes and uniforms — never rebuild
+  geometry for it. Motion is a cheap drift in the vertex shader, not a physics
+  simulation; when motion is off the page must not render frames at rest.
+  Older renderers are archived under `web/archive/`.
+- **Looks** (ADR 017; `web/src/looks/`, contract in `look.ts`): what a law and
+  a reference are drawn as. One look is active and draws the frame; it owns
+  its geometry, materials and passes. The classic look (`classic.ts`, shaders
+  in `web/src/shaders.ts`) is every law a point in one `THREE.Points` and
+  every reference a quad in one `THREE.Mesh`; Myzel, Mikroskop and Gewebe are
+  loaded on first use. A look places laws only through `place()` / `placeAt()`
+  from `COMMON` in `shaders.ts` — labels, picking and the text window mirror
+  it on the CPU (`cloud/placement.ts`) — and takes selection, year and sliders
+  from the shared uniforms and the `dim` / `lit` arrays. Anything every look
+  needs goes into `cloud.ts`, not into one look.
+- **Law text** (`web/src/reader.ts`, ADR 015): one static file per law, fetched
+  when the user opens it — never preload texts. The window is plain DOM placed
+  from `Cloud.onAnchor`; `innerHTML` is allowed there only for the pipeline's
+  rendered `html`.
 - **No `localStorage`/`sessionStorage`** assumptions for core data; the data is
   fetched static JSON. (Browser storage is fine for user prefs like theme.)
 - Keep all colors and sizing driven by the data (`color`, `size` on nodes) — the
@@ -110,16 +144,24 @@ ARCHITECTURE.md in the same change.**
 
 - Pipeline: pytest. Every parser/normalizer stage gets unit tests with real (small)
   fixture XML snippets committed under `pipeline/tests/fixtures/`.
-- The `17_validate` stage is the integration gate: node/edge counts in range, no
-  dangling resolver entries, schema valid. CI runs it on a small sample corpus.
-- Frontend: keep it light for now — type-check + a smoke test that the bundle
-  loads sample data and renders without throwing.
+- The `17_validate` stage is meant to be the integration gate (node/edge counts
+  in range, no dangling resolver entries, schema valid). **It is still a stub**
+  — nothing checks the generated data yet (ROADMAP, Stufe 7).
+- Frontend: keep it light — `pnpm build` (type-check), `pnpm lint`, and
+  `pnpm test`: one smoke test (`web/tests/smoke.test.ts`) that opens the page
+  in a real, already installed browser (Chrome or Edge), uses every control
+  once and fails on any console error. Shader mistakes only show up there —
+  type-check and build cannot see GLSL. Run it after touching `shaders.ts` or
+  a look.
 
 ## CI / data
 
-- PRs run lint + type-check + tests on a **sample** corpus (not all 6000 laws).
-- The full data build runs on a **scheduled** action (weekly), commits `/data`,
-  and triggers the frontend redeploy. Don't run the full build in PR CI.
+- **No checks run on PRs yet** — run pytest, `ruff check .` and the `pnpm`
+  checks locally. When PR CI comes (ROADMAP, Stufe 7): lint + type-check + tests
+  on a **sample** corpus (not all 6000 laws), never the full build.
+- The full data build runs on a **scheduled** action (weekly,
+  `.github/workflows/data-refresh.yml`) and commits `/data`. The frontend
+  redeploy it is meant to trigger needs a host; none is set up yet.
 
 ## When stuck on data reality
 
@@ -128,7 +170,7 @@ check a real example:
 - `gii-toc.xml` lists every law's `xml.zip`.
 - A law's metadata block has `jurabk`, `amtabk`, `ausfertigung-datum`, `langue`.
 - FNA codes are **not** reliably in that XML — they come from the FNA source
-  (see Spike B note in `/docs`).
+  (see ADR 002).
 
 ## Style
 

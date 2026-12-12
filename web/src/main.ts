@@ -1,310 +1,310 @@
-// Graph renderer. ONE Three.js renderer (3d-force-graph) serves all three views;
-// the view is chosen by URL hash and only swaps the z-coordinate source + camera:
-//   #mode=2d    → z=0, flat FA2 map, rotation locked
-//   #mode=2.5d  → FA2 x/y map + semantic z (pipeline PCA z)
-//   #mode=3d    → full in-browser 3D force layout
-// See docs/decisions/009-single-renderer-3d.md.
 import './style.css'
-import ForceGraph3D from '3d-force-graph'
-import * as THREE from 'three'
-import { loadNodes, loadEdges } from './data'
-import type { GraphNode, GraphEdge } from './types'
-import {
-  initTooltip, showTooltip, hideTooltip,
-  initPanel, showPanel,
-  initSearch, initBanner,
-  type Mode,
-} from './ui'
+import { Cloud, YEAR_MIN, type MotionMode, type ViewMode } from './cloud'
+import { loadEdges, loadNodes, loadTaxonomy } from './data'
+import { isLookName } from './looks'
+import { Reader } from './reader'
+import { buildTuningPanel } from './tuning'
+import type { GraphNode, MetaTaxonomy } from './types'
 
-// ── Constants ──────────────────────────────────────────────────────────────────
-const NODE_R = 1.4     // base radius multiplier
-const POS_SCALE = 20   // FA2 coords ±~20000 → camera-friendly range
-const Z_STEP = 100     // z-band per FNA main_group in fallback 2.5D mode
+// The nine main divisions of the Fundstellennachweis A, by group number.
+const FNA_GROUPS: Record<string, string> = {
+  '1': 'Staats- und Verfassungsrecht',
+  '2': 'Verwaltung',
+  '3': 'Rechtspflege',
+  '4': 'Zivil- und Strafrecht',
+  '5': 'Verteidigung',
+  '6': 'Finanzwesen',
+  '7': 'Wirtschaftsrecht',
+  '8': 'Arbeit und Soziales',
+  '9': 'Verkehr und Post',
+}
+const NO_GROUP = 'Ohne Einteilung'
+const MAX_CHIPS = 14
+const MAX_HITS = 8
+const GROW_MS = 14000
 
-// ── Mode ───────────────────────────────────────────────────────────────────────
-function currentMode(): Mode {
-  const raw = location.hash.match(/mode=([^&]+)/)?.[1] ?? ''
-  if (raw === '2d') return '2d'
-  if (raw === '3d' || raw === 'force') return '3d'
-  return '2.5d'
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+
+function fail(message: string): void {
+  el('status').textContent = message
 }
 
-window.addEventListener('hashchange', () => location.reload())
-
-// ── Geometry / material cache ──────────────────────────────────────────────────
-const geoCache = new Map<string, THREE.SphereGeometry>()
-function sphereGeo(r: number): THREE.SphereGeometry {
-  const key = r.toFixed(1)
-  let g = geoCache.get(key)
-  if (!g) {
-    g = new THREE.SphereGeometry(r, 12, 12)
-    geoCache.set(key, g)
-  }
-  return g
-}
-
-const outlineMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0d, side: THREE.BackSide })
-
-// Each node's fill material is tracked so highlight can recolour them imperatively.
-const nodeFillMats = new Map<string, THREE.MeshBasicMaterial>()
-
-// ── Node labels ────────────────────────────────────────────────────────────────
-// OffscreenCanvas avoids DOM overhead; falls back to regular canvas.
-function makeLabel(text: string): THREE.Sprite {
-  const W = 256, H = 44
-  const canvas: HTMLCanvasElement =
-    typeof OffscreenCanvas !== 'undefined'
-      ? (new OffscreenCanvas(W, H) as unknown as HTMLCanvasElement)
-      : Object.assign(document.createElement('canvas'), { width: W, height: H })
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
-  const label = text.length > 14 ? `${text.slice(0, 13)}…` : text
-  ctx.font = 'bold 18px system-ui, sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = 'rgba(255,255,255,0.88)'
-  ctx.fillText(label, W / 2, H / 2)
-  const tex = new THREE.CanvasTexture(canvas)
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false })
-  const sprite = new THREE.Sprite(mat)
-  sprite.scale.set(14, 4, 1)
-  return sprite
-}
-
-// ── Node object factory ────────────────────────────────────────────────────────
-function makeNodeObject(node: any): THREE.Group {
-  const r = Math.max(Math.cbrt((node.val as number) || 1) * NODE_R, 0.6)
-  const mat = new THREE.MeshBasicMaterial({ color: node.color as string })
-  nodeFillMats.set(node.id as string, mat)
-
-  const fill = new THREE.Mesh(sphereGeo(r), mat)
-  const outline = new THREE.Mesh(sphereGeo(+(r * 1.3).toFixed(1)), outlineMat)
-
-  // Label sprite: sizeAttenuation=true (default) → readable when zoomed in,
-  // tiny/invisible when zoomed out — no per-frame JS needed.
-  const label = makeLabel(node.label as string)
-  label.position.y = r + 3.5
-
-  const group = new THREE.Group()
-  group.add(outline, fill, label)
-  return group
-}
-
-// ── Highlight ──────────────────────────────────────────────────────────────────
-let searchActive = false
-const highlightedIds = new Set<string>()
-
-function applyHighlight(nodeById: Map<string, GraphNode>): void {
-  nodeFillMats.forEach((mat, id) => {
-    const n = nodeById.get(id)
-    if (!n) return
-    if (!searchActive || highlightedIds.has(id)) {
-      mat.color.set(n.color)
-      mat.opacity = 1
-      mat.transparent = false
-    } else {
-      mat.color.set('#1a1a22')
-      mat.opacity = 0.22
-      mat.transparent = true
-    }
-  })
-}
-
-// Simple substring search (6124 nodes × short strings ≈ 2-4 ms — no FlexSearch needed).
-function runSearch(query: string, nodes: GraphNode[]): Set<string> {
-  const q = query.trim().toLowerCase()
-  if (!q) return new Set()
-  const result = new Set<string>()
-  for (const n of nodes) {
-    if (`${n.jurabk ?? ''} ${n.title ?? ''}`.toLowerCase().includes(q)) {
-      result.add(n.id)
-    }
-  }
-  return result
-}
-
-// ── z helpers ──────────────────────────────────────────────────────────────────
-function zFromMainGroup(node: GraphNode): number {
-  const g = node.classification?.main_group
-  return g != null ? (g - 5) * Z_STEP : 0
-}
-
-// ── Main ───────────────────────────────────────────────────────────────────────
 async function main(): Promise<void> {
-  const container = document.getElementById('app')!
-  const mode = currentMode()
-
-  initBanner(mode)
-  initTooltip()
-  initPanel()
-
-  let nodes: GraphNode[], edges: GraphEdge[]
+  let nodes: GraphNode[]
+  let cloud: Cloud
+  let taxonomy: MetaTaxonomy | null
   try {
-    ;[nodes, edges] = await Promise.all([loadNodes(), loadEdges()])
+    const [n, edges, t] = await Promise.all([loadNodes(), loadEdges(), loadTaxonomy()])
+    nodes = n
+    taxonomy = t
+    cloud = new Cloud(el<HTMLCanvasElement>('gl'), el('labels'), nodes, edges)
   } catch (err) {
-    container.id = 'error'
-    container.textContent =
-      `Could not load graph data.\n\n${String(err)}\n\n` +
-      'Run the pipeline first, or place fixture JSON in web/public/data/.'
-    return
-  }
-
-  // Lookup tables
-  const nodeById = new Map(nodes.map((n) => [n.id, n]))
-  const adjOut = new Map<string, GraphEdge[]>()
-  const adjIn = new Map<string, GraphEdge[]>()
-  for (const e of edges) {
-    if (!adjOut.has(e.source)) adjOut.set(e.source, [])
-    if (!adjIn.has(e.target)) adjIn.set(e.target, [])
-    adjOut.get(e.source)!.push(e)
-    adjIn.get(e.target)!.push(e)
-  }
-
-  const nodeIds = new Set(nodes.map((n) => n.id))
-
-  const gNodes = nodes.map((n) => {
-    const base: Record<string, unknown> = {
-      id: n.id,
-      label: n.jurabk ?? n.id,
-      color: n.color,
-      val: n.size,
-    }
-    if (mode === '3d') {
-      base.x = n.x / POS_SCALE
-      base.y = n.y / POS_SCALE
-      base.z = ((n.id.charCodeAt(0) % 11) - 5) * 20
-    } else {
-      base.fx = n.x / POS_SCALE
-      base.fy = n.y / POS_SCALE
-      base.fz = mode === '2.5d' ? (n.z != null ? n.z / POS_SCALE : zFromMainGroup(n)) : 0
-    }
-    return base
-  })
-
-  const gNodeById = new Map(gNodes.map((n) => [n.id as string, n]))
-
-  const gLinks = edges
-    .filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target))
-    .map((e) => ({ source: e.source, target: e.target }))
-
-  // Mouse position for tooltip placement (onNodeHover doesn't carry coordinates)
-  let mouseX = 0, mouseY = 0
-  container.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY })
-
-  // Overview position for 2D reset button
-  let overview2d = { x: 0, y: 0 }
-
-  function flyTo(id: string): void {
-    const gNode = gNodeById.get(id)
-    if (!gNode) return
-    const x = ((mode === '3d' ? gNode.x : gNode.fx) ?? 0) as number
-    const y = ((mode === '3d' ? gNode.y : gNode.fy) ?? 0) as number
-    const z = ((mode === '3d' ? gNode.z : gNode.fz) ?? 0) as number
-
-    if (mode === '2d') {
-      // 2D detail view: rotate camera 90° to the left (side-on from −x direction).
-      const ctrl = Graph.controls() as any
-      ctrl.noRotate = false
-      Graph.cameraPosition({ x: x - 260, y, z: 90 }, { x, y, z: 0 }, 1200)
-    } else {
-      const dist = 120
-      const len = Math.hypot(x || 0.01, y || 0.01, z || 0.01)
-      const ratio = 1 + dist / len
-      Graph.cameraPosition(
-        { x: x * ratio, y: y * ratio, z: z * ratio + dist * 0.4 },
-        { x, y, z },
-        1200,
-      )
-    }
-
-    const nodeData = nodeById.get(id)
-    if (nodeData) {
-      showPanel(
-        nodeData,
-        adjOut.get(id) ?? [],
-        adjIn.get(id) ?? [],
-        nodeById,
-        flyTo,
-        mode === '2d' ? resetCamera2d : undefined,
-      )
-    }
-  }
-
-  function resetCamera2d(): void {
-    const ctrl = Graph.controls() as any
-    ctrl.noRotate = true
-    Graph.cameraPosition(
-      { x: overview2d.x, y: overview2d.y, z: 2200 },
-      { x: overview2d.x, y: overview2d.y, z: 0 },
-      1000,
+    console.error(err)
+    fail(
+      err instanceof Error && /nodes\.json|edges\.json|fetch/i.test(err.message)
+        ? 'Die Daten konnten nicht geladen werden. Bitte Seite neu laden.'
+        : 'Die Wolke lässt sich in diesem Browser nicht anzeigen (WebGL fehlt).',
     )
-  }
-
-  // ── Graph instance ────────────────────────────────────────────────────────────
-  const Graph = new (ForceGraph3D as any)(container)
-    .backgroundColor('#0d0d0f')
-    .graphData({ nodes: gNodes, links: gLinks })
-    .nodeId('id')
-    .nodeLabel(() => '')          // suppress built-in title; we use custom tooltip
-    .nodeThreeObject(makeNodeObject)
-    .linkColor(() => '#363640')
-    .linkOpacity(0.18)
-    .linkWidth(0)
-    .enableNodeDrag(false)
-    .onNodeHover((node: any) => {
-      document.body.style.cursor = node ? 'pointer' : 'default'
-      if (node) {
-        const n = nodeById.get(node.id as string)
-        if (n) showTooltip(n, mouseX, mouseY)
-      } else {
-        hideTooltip()
-      }
-    })
-    .onNodeClick((node: any) => flyTo(node.id as string))
-
-  // ── Controls ──────────────────────────────────────────────────────────────────
-  // three-forcegraph calls controls.update() every frame — enableDamping works.
-  const controls = Graph.controls() as any
-  controls.enableDamping = true
-  controls.dampingFactor = 0.07
-  controls.zoomSpeed = 0.35
-  controls.rotateSpeed = 0.45
-  controls.panSpeed = 0.6
-
-  // ── Search wiring ─────────────────────────────────────────────────────────────
-  initSearch((q) => {
-    if (!q.trim()) {
-      searchActive = false
-      highlightedIds.clear()
-    } else {
-      searchActive = true
-      highlightedIds.clear()
-      runSearch(q, nodes).forEach((id) => highlightedIds.add(id))
-    }
-    applyHighlight(nodeById)
-  })
-
-  // ── Initial camera ────────────────────────────────────────────────────────────
-  Graph.cooldownTicks(mode !== '3d' ? 0 : 80)
-
-  if (mode === '2d') {
-    controls.noRotate = true
-    const xs = gNodes.map((n) => n.fx as number)
-    const ys = gNodes.map((n) => n.fy as number)
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2
-    const cy = (Math.min(...ys) + Math.max(...ys)) / 2
-    overview2d = { x: cx, y: cy }
-    setTimeout(() => Graph.cameraPosition({ x: cx, y: cy, z: 2200 }, { x: cx, y: cy, z: 0 }, 0), 250)
-    setTimeout(() => Graph.zoomToFit(600, 60), 350)
     return
   }
+  el('status').textContent = ''
 
-  const fit = () => Graph.zoomToFit(600, 40)
-  setTimeout(fit, 300)
-  if (mode === '3d') {
-    setTimeout(fit, 1500)
-    setTimeout(fit, 3500)
-    Graph.onEngineStop(fit)
+  // ── legal domains: cluster key → FNA group number ──────────────────────────
+  const groupOfCluster = new Map<string, string>()
+  for (const [group, entry] of Object.entries(taxonomy?.FNA ?? {})) groupOfCluster.set(entry.cluster, group)
+  const areaOf = (node: GraphNode): string => {
+    const group =
+      groupOfCluster.get(node.meta_cluster ?? '') ?? String(node.classification?.main_group ?? '')
+    return FNA_GROUPS[group] ?? NO_GROUP
   }
+
+  if (taxonomy?.FNA) {
+    const legend = el('legend')
+    for (const [group, entry] of Object.entries(taxonomy.FNA)) {
+      const li = document.createElement('li')
+      const dot = document.createElement('i')
+      dot.style.background = entry.color
+      li.append(dot, FNA_GROUPS[group] ?? entry.cluster)
+      legend.appendChild(li)
+    }
+    el('legendBtn').hidden = false
+  }
+
+  // ── look: sliders for everything that is a matter of taste ─────────────────
+  buildTuningPanel(el('tune'), (key, value) => cloud.tune(key, value))
+
+  // On a narrow screen the top bar wraps into two or three lines; the panels
+  // below it must start where it ends, or they cover its buttons.
+  const top = el('top')
+  const placePanels = () => document.documentElement.style.setProperty('--top-h', `${top.offsetHeight}px`)
+  new ResizeObserver(placePanels).observe(top)
+  placePanels()
+
+  // the legend and the sliders share the top right corner: one at a time
+  const corner: [string, string][] = [['legendBtn', 'legend'], ['tuneBtn', 'tune']]
+  for (const [buttonId, panelId] of corner) {
+    el(buttonId).onclick = () => {
+      for (const [otherButton, otherPanel] of corner) {
+        const open = otherPanel === panelId && el(panelId).hidden
+        el(otherPanel).hidden = !open
+        el(otherButton).setAttribute('aria-expanded', String(open))
+      }
+    }
+  }
+
+  // ── view: flat map, shallow slab or the full cloud ─────────────────────────
+  const VIEW_KEY = 'openparagraph.view'
+  const viewButtons = Array.from(el('views').querySelectorAll<HTMLButtonElement>('button'))
+  const setView = (mode: ViewMode, animate: boolean) => {
+    cloud.setView(mode, animate)
+    for (const button of viewButtons) button.setAttribute('aria-pressed', String(button.dataset.view === mode))
+    try {
+      localStorage.setItem(VIEW_KEY, mode)
+    } catch {
+      // a preference that cannot be stored is simply not remembered
+    }
+  }
+  for (const button of viewButtons) button.onclick = () => setView(button.dataset.view as ViewMode, true)
+  let storedView: string | null = null
+  try {
+    storedView = localStorage.getItem(VIEW_KEY)
+  } catch {
+    // storage blocked: start in 3D
+  }
+  if (storedView === '2d' || storedView === '2.5d') setView(storedView, false)
+
+  // ── look: what a law and a reference are drawn as (ADR 017) ────────────────
+  const LOOK_KEY = 'openparagraph.look'
+  const look = el<HTMLSelectElement>('look')
+  // the page chrome follows the look: dark text over the light ones
+  cloud.onLook = (name, theme) => {
+    document.documentElement.dataset.look = name
+    document.documentElement.dataset.theme = theme
+    look.value = name
+  }
+  look.onchange = () => {
+    if (!isLookName(look.value)) return
+    void cloud.setLook(look.value)
+    try {
+      localStorage.setItem(LOOK_KEY, look.value)
+    } catch {
+      // not remembered, nothing else
+    }
+  }
+  let storedLook: string | null = null
+  try {
+    storedLook = localStorage.getItem(LOOK_KEY)
+  } catch {
+    // storage blocked: start with lights
+  }
+  void cloud.setLook(isLookName(storedLook) ? storedLook : 'light')
+
+  // ── selection + info card ──────────────────────────────────────────────────
+  const chips = (box: HTMLElement, heading: HTMLElement, list: number[]) => {
+    box.textContent = ''
+    heading.hidden = box.hidden = list.length === 0
+    const ranked = [...list].sort((a, b) => cloud.spores[b].citedBy.length - cloud.spores[a].citedBy.length)
+    for (const i of ranked.slice(0, MAX_CHIPS)) {
+      const button = document.createElement('button')
+      button.textContent = cloud.name(i)
+      button.onclick = () => select(i, true)
+      box.appendChild(button)
+    }
+    if (list.length > MAX_CHIPS) {
+      const more = document.createElement('span')
+      more.textContent = `+${list.length - MAX_CHIPS} weitere`
+      box.appendChild(more)
+    }
+  }
+
+  // ── text window: the selected law's text, next to its light ───────────────
+  const reader = new Reader(el('reader'), el('tether'))
+  const readButton = el('read')
+  const setReading = (on: boolean) => {
+    cloud.setReading(on) // the law moves aside to make room
+    document.body.classList.toggle('reading', on)
+    readButton.textContent = on ? 'Text schließen' : 'Text lesen'
+    readButton.setAttribute('aria-pressed', String(on))
+    if (!on) reader.close()
+  }
+  cloud.onAnchor = (at) => reader.place(at)
+  reader.onClose = () => setReading(false)
+  readButton.onclick = () => {
+    const index = cloud.selected
+    if (reader.isOpen || index < 0) return setReading(false)
+    setReading(true)
+    cloud.select(index, true) // bring the law to the middle, where the window has room beside it
+    void reader.show(cloud.spores[index].node, cloud.name(index))
+  }
+
+  function select(index: number, flyTo: boolean): void {
+    cloud.select(index, flyTo)
+    const card = el('card')
+    if (index < 0) {
+      card.hidden = true
+      setReading(false)
+      return
+    }
+    const spore = cloud.spores[index]
+    // laws without a text file (data built before the texts existed) get no button
+    readButton.hidden = !spore.node.slug
+    if (reader.isOpen) {
+      // reading on: the window moves over to the newly selected law
+      if (spore.node.slug) void reader.show(spore.node, cloud.name(index))
+      else setReading(false)
+    }
+    el('cAbk').textContent = cloud.name(index)
+    el('cTitle').textContent = spore.node.title ?? ''
+    const dot = document.createElement('i')
+    dot.style.background = spore.node.color
+    el('cArea').replaceChildren(dot, areaOf(spore.node))
+    el('cYear').textContent = spore.year ? `seit ${spore.year}` : ''
+    el('cRefs').textContent = `${spore.citedBy.length}× zitiert · verweist auf ${spore.cites.length}`
+    chips(el('cIn'), el('cInH'), spore.citedBy)
+    chips(el('cOut'), el('cOutH'), spore.cites)
+    card.hidden = false
+    card.scrollTop = 0
+  }
+  cloud.onPick = (index) => select(index, false)
+  el('close').onclick = () => select(-1, false)
+
+  // ── time: laws appear in the year they were enacted ────────────────────────
+  const slider = el<HTMLInputElement>('year')
+  slider.min = String(YEAR_MIN)
+  slider.max = String(cloud.yearMax)
+  let growing: number | null = null
+  const setYear = (value: number) => {
+    const year = Math.round(value)
+    slider.value = String(year)
+    cloud.setYear(year)
+    const out = el('yearOut')
+    const strong = document.createElement('b')
+    strong.textContent = String(year)
+    out.replaceChildren(strong, ` · ${cloud.countUpTo(year).toLocaleString('de-DE')} Gesetze`)
+  }
+  const stopGrowing = () => {
+    growing = null
+    el('grow').textContent = '▶ Wachsen'
+  }
+  slider.addEventListener('input', () => {
+    stopGrowing()
+    setYear(Number(slider.value))
+  })
+  el('grow').onclick = () => {
+    if (growing !== null) return stopGrowing()
+    select(-1, false)
+    growing = performance.now()
+    el('grow').textContent = '■ Stopp'
+    const step = (now: number) => {
+      if (growing === null) return
+      const progress = Math.min(1, (now - growing) / GROW_MS)
+      setYear(YEAR_MIN + (cloud.yearMax - YEAR_MIN) * progress)
+      if (progress >= 1) stopGrowing()
+      else requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+  setYear(cloud.yearMax)
+
+  // ── search: abbreviation first, then title ─────────────────────────────────
+  const input = el<HTMLInputElement>('q')
+  const hits = el('hits')
+  input.addEventListener('input', () => {
+    hits.textContent = ''
+    const query = input.value.trim().toLowerCase()
+    if (query.length < 2) return
+    const prefix: number[] = []
+    const inside: number[] = []
+    const inTitle: number[] = []
+    cloud.spores.forEach((spore, i) => {
+      const abbr = cloud.name(i).toLowerCase()
+      const at = abbr.indexOf(query)
+      if (at === 0) prefix.push(i)
+      else if (at > 0) inside.push(i)
+      else if ((spore.node.title ?? '').toLowerCase().includes(query)) inTitle.push(i)
+    })
+    const byCitations = (a: number, b: number) => cloud.spores[b].citedBy.length - cloud.spores[a].citedBy.length
+    for (const i of [...prefix.sort(byCitations), ...inside.sort(byCitations), ...inTitle.sort(byCitations)].slice(0, MAX_HITS)) {
+      const button = document.createElement('button')
+      const abbr = document.createElement('b')
+      abbr.textContent = cloud.name(i)
+      const title = document.createElement('small')
+      title.textContent = cloud.spores[i].node.title ?? ''
+      button.append(abbr, title)
+      button.onclick = () => {
+        hits.textContent = ''
+        input.blur()
+        if (!cloud.isVisible(i)) setYear(cloud.yearMax)
+        select(i, true)
+      }
+      const li = document.createElement('li')
+      li.appendChild(button)
+      hits.appendChild(li)
+    }
+  })
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return
+    input.value = ''
+    hits.textContent = ''
+    input.blur()
+  })
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === '/' && document.activeElement !== input) {
+      ev.preventDefault()
+      input.focus()
+    } else if (ev.key === 'Escape' && document.activeElement !== input && reader.isOpen) {
+      setReading(false)
+    }
+  })
+
+  // ── motion: auto / on / off ────────────────────────────────────────────────
+  const motionLabel: Record<MotionMode, string> = { auto: 'Auto', on: 'An', off: 'Aus' }
+  cloud.onStatus = (motionOn) => {
+    const state = cloud.mode === 'auto' ? ` (${motionOn ? 'an' : 'aus'})` : ''
+    el('motion').textContent = `Bewegung: ${motionLabel[cloud.mode]}${state}`
+  }
+  el('motion').onclick = () => cloud.cycleMotion()
+  cloud.onStatus(true, null)
 }
 
-main()
+void main()

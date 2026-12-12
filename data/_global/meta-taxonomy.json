@@ -17,23 +17,23 @@
       "color": "#f2a436"
     },
     "5": {
-      "cluster": "commercial-law",
+      "cluster": "defense",
       "color": "#27ce5f"
     },
     "6": {
-      "cluster": "labor-social",
+      "cluster": "finance",
       "color": "#c2e029"
     },
     "7": {
-      "cluster": "finance",
+      "cluster": "commercial-law",
       "color": "#a554de"
     },
     "8": {
-      "cluster": "transport",
+      "cluster": "labor-social",
       "color": "#e147c7"
     },
     "9": {
-      "cluster": "other",
+      "cluster": "transport",
       "color": "#6a98af"
     }
   }

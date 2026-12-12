@@ -1,6 +1,5 @@
-import pytest
 
-from src.embedder import texts_for_embedding
+from src.embedder import pick_device, texts_for_embedding
 
 LAWS = {
     "stgb": {
@@ -64,3 +63,18 @@ def test_texts_for_embedding_deterministic():
     s2, t2 = texts_for_embedding(LAWS)
     assert s1 == s2
     assert t1 == t2
+
+
+# ── device choice ─────────────────────────────────────────────────────────────
+
+def test_pick_device_respects_an_explicit_choice():
+    assert pick_device("cpu") == "cpu"
+
+
+def test_pick_device_auto_follows_what_the_machine_has(monkeypatch):
+    import torch
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    assert pick_device("auto") == "cuda"
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    assert pick_device("auto") == "cpu"

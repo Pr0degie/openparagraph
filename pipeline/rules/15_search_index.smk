@@ -7,6 +7,7 @@ rule search_index:
     input:
         nodes=f"{DATA}/{JUR}/nodes.json",
         classified="build/laws_classified.json",
+        code=code("search_index", "graph_builder"),
     output:
         index=f"{DATA}/_global/search-index.json",
     run:
@@ -20,12 +21,12 @@ rule search_index:
 
         _log = logging.getLogger("stage15")
 
-        nodes = json.loads(Path(input.nodes).read_text())
-        classified = json.loads(Path(input.classified).read_text())
+        nodes = json.loads(Path(input.nodes).read_text(encoding="utf-8"))
+        classified = json.loads(Path(input.classified).read_text(encoding="utf-8"))
 
         docs = build_search_index(nodes, classified, config["jurisdiction"])
         _log.info("Search index: %d documents", len(docs))
 
         out = Path(output.index)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(docs, ensure_ascii=False))
+        out.write_text(json.dumps(docs, ensure_ascii=False), encoding="utf-8")

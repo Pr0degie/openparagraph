@@ -2,9 +2,8 @@
 
 from pathlib import Path
 
-import pytest
 
-from src.gii_parser import parse_law, Law, Norm
+from src.gii_parser import parse_law, Law
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -107,15 +106,15 @@ class TestParseEmptyInput:
         assert law.parse_warnings  # must warn about missing norms
 
 
-class TestZipUrl:
-    """Test the URL transformation logic from the spike script."""
+def test_kurzue_is_parsed_when_present():
+    xml = (
+        b"<dokument><norm><metadaten><jurabk>AufenthG 2004</jurabk>"
+        b"<kurzue>Aufenthaltsgesetz</kurzue><langue>Gesetz \xc3\xbcber den Aufenthalt</langue>"
+        b"</metadaten></norm></dokument>"
+    )
+    assert parse_law(xml, source="aufenthg_2004").kurzue == "Aufenthaltsgesetz"
 
-    def test_index_html_to_xml_zip(self):
-        from spikes.spike_a_data_shape import law_xml_zip_url
-        url = "https://www.gesetze-im-internet.de/bgb/index.html"
-        assert law_xml_zip_url(url) == "https://www.gesetze-im-internet.de/bgb/xml.zip"
 
-    def test_preserves_scheme_and_host(self):
-        from spikes.spike_a_data_shape import law_xml_zip_url
-        url = "https://www.gesetze-im-internet.de/stgb/index.html"
-        assert law_xml_zip_url(url).startswith("https://www.gesetze-im-internet.de/stgb/")
+def test_kurzue_is_none_when_absent():
+    xml = b"<dokument><norm><metadaten><jurabk>X</jurabk><langue>Y</langue></metadaten></norm></dokument>"
+    assert parse_law(xml, source="x").kurzue is None

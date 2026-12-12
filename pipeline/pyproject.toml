@@ -14,16 +14,19 @@ dependencies = [
     "networkx>=3.3",
     "fa2-modified>=0.3",                 # pure-Python ForceAtlas2 (no Java/Gephi)
     "sentence-transformers>=3.0",        # distiluse multilingual embeddings
+    # Named so the Windows build can be chosen below ([tool.uv.sources]). One
+    # minor version for all platforms: the CUDA index trails PyPI, and without
+    # the bound Windows and Linux end up on different releases.
+    "torch>=2.14,<2.15",
     "numpy>=2.0",
     "scipy>=1.13",
-    "legal-reference-extraction",        # openlegaldata; install from git if not on PyPI
     "pdfplumber>=0.11",                  # FNA PRIMARY: parse BMJ annual FNA PDF (Spike B / ADR 002)
-    "beautifulsoup4>=4.12",              # FNA secondary: buzer.de enrichment scrape (anti-bot risk)
-    "diff-match-patch>=20230430",        # base + forward patch generation
-    "pebble>=5.2.0",
 ]
 
-[project.optional-dependencies]
+# A dependency group, not an extra: plain `uv sync` installs it. As an extra,
+# `uv sync` removed pytest again and `uv run pytest` fell back to a global
+# pytest that cannot import the pipeline's dependencies.
+[dependency-groups]
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
@@ -32,6 +35,18 @@ dev = [
 
 # Scale-out, not installed by default:
 # gpu = ["cudf-cu12", "cugraph-cu12"]    # v3 GPU layout when node count > ~100k
+
+# PyPI's Windows wheel of torch is CPU-only. On Windows take the CUDA build
+# from PyTorch's own index (~1.9 GB), so a local NVIDIA card computes the
+# embeddings: seconds instead of two minutes. Linux keeps the PyPI wheel, which
+# already includes CUDA; CI has no GPU and falls back to the CPU on its own.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
 
 [tool.ruff]
 target-version = "py312"

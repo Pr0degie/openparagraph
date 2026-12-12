@@ -45,6 +45,10 @@ class Norm:
     enbez: Optional[str]        # "§ 1", "Art. 2", …; None for the header norm
     titel: Optional[str]        # § heading, if present
     text_xml: Optional[str]     # raw inner XML of <textdaten><text>
+    # A norm that opens a division of the law ("Buch 1 – Allgemeiner Teil")
+    # carries no enbez, only this: {"kennzahl", "bez", "titel"}. The kennzahl
+    # grows by three digits per nesting level ("010", "010010", …).
+    gliederung: Optional[dict] = None
 
 
 @dataclass
@@ -53,6 +57,7 @@ class Law:
     amtabk: Optional[str]
     ausfertigung_datum: Optional[str]   # ISO date string, e.g. "1896-08-18"
     langue: Optional[str]               # full German title
+    kurzue: Optional[str] = None        # short title ("Aufenthaltsgesetz"); many laws have none
     norms: list[Norm] = field(default_factory=list)
     parse_warnings: list[str] = field(default_factory=list)
 
@@ -81,6 +86,25 @@ def _inner_xml(el: Optional[etree._Element]) -> Optional[str]:
     for child in el:
         parts.append(etree.tostring(child, encoding="unicode"))
     return "".join(parts).strip() or None
+
+
+def _gliederung(meta: Optional[etree._Element]) -> Optional[dict]:
+    """The division heading a norm carries, or None (most norms: a plain §)."""
+    unit = meta.find("gliederungseinheit") if meta is not None else None
+    if unit is None:
+        return None
+    def plain(tag: str) -> Optional[str]:
+        # a heading may carry a line break or a footnote mark: keep all its text
+        el = unit.find(tag)
+        text = " ".join(" ".join(el.itertext()).split()) if el is not None else ""
+        return text or None
+
+    found = {
+        "kennzahl": plain("gliederungskennzahl"),
+        "bez": plain("gliederungsbez"),
+        "titel": plain("gliederungstitel"),
+    }
+    return found if found["bez"] or found["titel"] else None
 
 
 def parse_law(xml_bytes: bytes, source: str = "") -> Law:
@@ -123,6 +147,7 @@ def parse_law(xml_bytes: bytes, source: str = "") -> Law:
     jurabk = _text(header_meta, "jurabk")
     amtabk = _text(header_meta, "amtabk")
     langue = _text(header_meta, "langue")
+    kurzue = _text(header_meta, "kurzue")
 
     # ausfertigung-datum: the element text is the date; attribute "manuell" is metadata
     datum_el = header_meta.find("ausfertigung-datum") if header_meta is not None else None
@@ -141,13 +166,14 @@ def parse_law(xml_bytes: bytes, source: str = "") -> Law:
         titel = _text(meta, "titel")
         text_el = norm_el.find(".//textdaten/text")
         text_xml = _inner_xml(text_el)
-        norms.append(Norm(enbez=enbez, titel=titel, text_xml=text_xml))
+        norms.append(Norm(enbez=enbez, titel=titel, text_xml=text_xml, gliederung=_gliederung(meta)))
 
     return Law(
         jurabk=jurabk,
         amtabk=amtabk,
         ausfertigung_datum=ausfertigung_datum,
         langue=langue,
+        kurzue=kurzue,
         norms=norms,
         parse_warnings=warnings,
     )

@@ -1,8 +1,8 @@
 # 002 — FNA acquisition: BMJ PDF primary, buzer secondary
 
-**Status:** accepted
+**Status:** accepted — the PDF path is built, buzer enrichment is not (addendum)
 **Date:** 2026-05-30
-**Spike:** `docs/spike_b.md`, `pipeline/spikes/spike_b_fna.py`, `pipeline/spikes/spike_b_buzer.py`
+**Spike:** Spike B (notes and prototype scripts removed 2026-12-11; in git history)
 
 ## Context
 
@@ -43,7 +43,9 @@ is best-effort enrichment only.**
 
 - New dependency **`pdfplumber`** (pulls `pdfminer.six`) — justified here and
   added to `pyproject.toml`. `pypdf` was rejected: it drops one of the two
-  columns. `beautifulsoup4` stays, now for the secondary buzer path.
+  columns. `beautifulsoup4` stays, now for the secondary buzer path
+  (removed 2026-12-11 with the unused buzer prototype; re-add when buzer
+  enrichment is actually built).
 - Coverage is **join-key limited, not content-limited.** A spike-level parser
   with exact title + abbr join reaches **53.5 % (3 279 / 6 124)**. The PDF holds
   3 789 coded entries (ceiling 61.9 % for 1:1 join), but ~60 % of the unmatched
@@ -56,5 +58,25 @@ is best-effort enrichment only.**
 - The PDF front matter also yields the **code → Sachgebiet-name taxonomy tree**
   for free — useful for labelling the 9 groups and sub-clusters later.
 - ARCHITECTURE.md §2.3, stage 05, and the risk table updated to match.
-- Spike artifacts (`data/spike_b/*`) are gitignored like Spike A's; the scripts
-  and these docs are the committed record.
+- PDF parsing lessons, now in `pipeline/src/fna_parser.py`: crop each page into
+  its two halves and read left-then-right (`pdfplumber` alone interleaves the
+  columns); the code regex must allow 1–4 digit prefixes (`\d{3,4}` silently
+  dropped all of main group 5, e.g. `51-1`); anchor a title's end on a
+  *numeric* `vom DD.MM.YYYY` (a spelled-out month belongs to a treaty title);
+  one aggressive normalization (drop `(abbr)`, accents, non-alphanumerics)
+  absorbs hyphenation, lost spaces and the "V ertrag" glyph artifact.
+- This ADR is the committed record; the spike notes and scripts were removed
+  on 2026-12-11 (git history has them).
+
+## Addendum 2026-12-11 — what is built
+
+- Built: the PDF path. Reading the PDF is its own rule (`parse_fna_pdf`,
+  ADR 013); `scrape_fna` joins the entries to the laws.
+- Coverage on the current corpus is **53.6 % (3 301 / 6 153)** — still the
+  spike level. The join is exact: normalized `langue`, TOC title, `jurabk`,
+  slug. The fuzzy/token matching that was to lift it to ~75–80 % was never
+  built, and the join does not use `kurzue` or `amtabk` yet.
+- Not built: buzer enrichment (no code left) and the Sachgebiet-name tree from
+  the PDF front matter.
+- The 2 852 laws without a code take the embedding rule (ARCHITECTURE §6), as
+  decided.

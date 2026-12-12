@@ -13,7 +13,7 @@ from __future__ import annotations
 import html
 import re
 
-from src.gii_parser import Law, Norm
+from src.gii_parser import Law
 
 
 def norm_id(enbez: str | None, idx: int) -> str:
@@ -52,6 +52,7 @@ def law_to_dict(slug: str, law: Law) -> dict:
                 "enbez": n.enbez,
                 "titel": n.titel,
                 "text_xml": n.text_xml,
+                "gliederung": n.gliederung,
             }
             for i, n in enumerate(law.norms)
         ],

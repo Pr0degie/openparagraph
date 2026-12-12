@@ -1,6 +1,8 @@
 # openparagraph data pipeline
 # Snakemake DAG: official German law data -> static JSON for the frontend.
-# Run a full build with:   snakemake --cores 4 bundle
+# Run a full build with:   uv run snakemake --cores all bundle
+# (--cores caps every rule's threads: with 4, the download runs 4 connections
+# instead of its 8 and the reference matcher 4 worker processes instead of 8.)
 # Stages communicate only through files. Edit one stage -> only its downstream re-runs.
 #
 # This is a SKELETON. Each rule's shell/run body is a stub to be implemented
@@ -11,6 +13,18 @@ configfile: "config.yaml"
 
 DATA = "../data"
 JUR = "de-bund"   # v1 jurisdiction; pipeline stays jurisdiction-parameterized
+
+
+def code(*modules):
+    """The src modules a rule imports, as input files.
+
+    Snakemake only notices changes to a rule's own `run:` block — not to the
+    modules it imports, and not even to functions nested inside the block.
+    A fix in src/ therefore used to leave every output "up to date". Listing
+    the modules as inputs lets the ordinary file-time check catch it.
+    Include what the listed modules import from src themselves.
+    """
+    return [f"src/{module}.py" for module in modules]
 
 include: "rules/01_download_toc.smk"
 include: "rules/02_download_laws.smk"
@@ -24,6 +38,7 @@ include: "rules/10_orphan_neighbors.smk"
 include: "rules/11_build_graph.smk"
 include: "rules/12_layout.smk"
 include: "rules/13_color.smk"
+include: "rules/14_render_texts.smk"
 include: "rules/15_search_index.smk"
 
 # ---------------------------------------------------------------------------
@@ -36,6 +51,7 @@ rule bundle:
         f"{DATA}/_global/layout.json",
         f"{DATA}/_global/search-index.json",
         f"{DATA}/_global/reference-resolver.json",
+        f"{DATA}/{JUR}/laws",
     output:
         touch(f"{DATA}/.bundle.done")
     run:
@@ -50,18 +66,9 @@ rule clone_history:
     shell: "echo 'TODO: shallow clone https://github.com/kmein/gesetze' && mkdir -p {output}"
 
 # ---------------------------------------------------------------------------
-# 14  Diff cache (base + forward patches)
-# ---------------------------------------------------------------------------
-rule diff_cache:
-    input:
-        history="build/gesetze_history",
-        laws="build/laws_parsed",
-    output: directory(f"{DATA}/{JUR}/laws")
-    run:
-        # per law: base.html + patches/<date>.diff (diff-match-patch)
-        pass
-
-# ---------------------------------------------------------------------------
+# 14  Law texts  →  rules/14_render_texts.smk
+#     (current text only; versions and patches from build/gesetze_history are
+#     a later add-on, see ROADMAP "Later", and will be a rule of their own)
 # 15  Search index  →  rules/15_search_index.smk
 # ---------------------------------------------------------------------------
 
