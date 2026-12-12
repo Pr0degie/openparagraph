@@ -111,17 +111,24 @@ ARCHITECTURE.md in the same change.**
 
 - TypeScript, **pnpm**, Vite. Strict mode on.
 - **One renderer: the spore cloud** (ADR 012; `web/src/cloud.ts` conducts, its
-  parts — data arrays, geometry, CPU placement, labels, picking — live in
-  `web/src/cloud/`) — plain Three.js, every law a
-  point in one `THREE.Points`, every reference a quad in one `THREE.Mesh`
-  (widened in screen space, because GL lines are one pixel wide), drawn by the
-  shaders in `web/src/shaders.ts`. One scene: the 2D / 2.5D / 3D views are
-  camera presets plus a depth uniform, never a second renderer. Transient visual state
-  (selection, year filter, the look sliders in `web/src/tuning.ts`) goes
-  through per-vertex attributes and uniforms — never rebuild geometry for it. Motion is a cheap
-  drift in the vertex shader, not a physics simulation; when motion is off the
-  page must not render frames at rest. Older renderers are archived under
-  `web/archive/`.
+  parts — data arrays, CPU placement, labels, picking — live in
+  `web/src/cloud/`) — plain Three.js, one WebGL renderer, one camera. The
+  2D / 2.5D / 3D views are camera presets plus a depth uniform, never a second
+  renderer. Transient visual state (selection, year filter, the sliders in
+  `web/src/tuning.ts`) goes through attributes and uniforms — never rebuild
+  geometry for it. Motion is a cheap drift in the vertex shader, not a physics
+  simulation; when motion is off the page must not render frames at rest.
+  Older renderers are archived under `web/archive/`.
+- **Looks** (ADR 017; `web/src/looks/`, contract in `look.ts`): what a law and
+  a reference are drawn as. One look is active and draws the frame; it owns
+  its geometry, materials and passes. The classic look (`classic.ts`, shaders
+  in `web/src/shaders.ts`) is every law a point in one `THREE.Points` and
+  every reference a quad in one `THREE.Mesh`; Myzel, Mikroskop and Gewebe are
+  loaded on first use. A look places laws only through `place()` / `placeAt()`
+  from `COMMON` in `shaders.ts` — labels, picking and the text window mirror
+  it on the CPU (`cloud/placement.ts`) — and takes selection, year and sliders
+  from the shared uniforms and the `dim` / `lit` arrays. Anything every look
+  needs goes into `cloud.ts`, not into one look.
 - **Law text** (`web/src/reader.ts`, ADR 015): one static file per law, fetched
   when the user opens it — never preload texts. The window is plain DOM placed
   from `Cloud.onAnchor`; `innerHTML` is allowed there only for the pipeline's
@@ -144,7 +151,8 @@ ARCHITECTURE.md in the same change.**
   `pnpm test`: one smoke test (`web/tests/smoke.test.ts`) that opens the page
   in a real, already installed browser (Chrome or Edge), uses every control
   once and fails on any console error. Shader mistakes only show up there —
-  type-check and build cannot see GLSL. Run it after touching `shaders.ts`.
+  type-check and build cannot see GLSL. Run it after touching `shaders.ts` or
+  a look.
 
 ## CI / data
 

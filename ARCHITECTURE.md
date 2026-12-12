@@ -110,7 +110,7 @@ not read yet — it is the source for the later version history (§2.1).
 | FNA classification | **`pdfplumber`** on the BMJ's annual FNA PDF | The only official source of the taxonomy; one download, no rate limits. See ADR 002 |
 | Embeddings | **`sentence-transformers` / `distiluse-base-multilingual-cased-v2`** | CPU-runnable on ~6k docs in minutes; multilingual = no model swap when EU law arrives. Uses a local NVIDIA GPU when there is one (15 s instead of 2 min); for that, Windows installs PyTorch's CUDA build (~1.9 GB) instead of PyPI's CPU-only wheel — see ADR 014 |
 | Layout | **`fa2_modified`** (pure-Python ForceAtlas2, Barnes-Hut + Cython) | Eliminates the Java/Gephi-Toolkit dependency entirely. Reproducible, Snakemake-native. |
-| Renderer | **Three.js, custom point shaders** ("spore cloud") | One scene (2D / 2.5D / 3D are camera presets of it): laws as glowing points, references as faint quads widened in screen space (GL lines are one pixel wide), two draw calls for the whole corpus so it runs on phones. Precomputed coords from the pipeline; motion is a shader drift, not physics. Replaced 3d-force-graph — see ADR 012 |
+| Renderer | **Three.js, custom point shaders** ("spore cloud") | One scene (2D / 2.5D / 3D are camera presets of it): laws as glowing points, references as faint quads widened in screen space (GL lines are one pixel wide), two draw calls for the whole corpus so it runs on phones. Precomputed coords from the pipeline; motion is a shader drift, not physics. Replaced 3d-force-graph — see ADR 012. What a law and a reference are drawn as is an exchangeable **look** (ADR 017): the classic lights and balls, plus Myzel, Mikroskop and Gewebe, which bring their own geometry and passes and are fetched on first use. Placement, camera, selection, labels and picking are shared by all looks |
 | Diff engine | *(planned)* **diff-match-patch** | Not a dependency yet; for the later time axis with versions. Tiny client-side lib; reconstructs versions from base + forward patches |
 | Search | *(planned)* **FlexSearch** | Not a dependency yet; for full-text search later. Fastest client-side full-text index. Today: substring match over abbreviation + title, no library (§8) |
 | Build tool | **Vite** + TypeScript | Fast HMR, static output |
@@ -265,6 +265,12 @@ references read as fine mist rather than spaghetti, subtle node glow.
   map (`fx`/`fy`) head-on and drag pans; 2.5D is that map with a little depth, seen
   at an angle; 3D is the full cloud. The shader blends between the two layouts
   (`uFlat`) and squeezes the depth (`uDepth`). Orbit, pinch-zoom, tap.
+- **Looks (ADR 017):** the selector next to the views changes what the cloud is
+  drawn as — Licht, Kugel, Myzel (fungal network in dark humus), Mikroskop
+  (stained cells on a light ground), Gewebe (laws fuse into tissue). Every look
+  works with every view, the selection, the time slider and the sliders; looks
+  on a light ground switch the page chrome to dark text (`data-theme`). The
+  choice is remembered in the browser.
 - **Entry:** the spores fly in from outside and settle into the layout; the cloud
   then drifts and slowly rotates.
 - **Motion tiers:** "Auto" measures the frame rate after the fly-in and switches the
