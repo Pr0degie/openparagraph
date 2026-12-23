@@ -19,7 +19,7 @@ beim Auswählen geladen.
 - Branch `feat/spore-cloud`, alles committet und gepusht; lässt sich ohne
   Konflikt mit `main` zusammenführen (`git merge-tree`, 23.12.).
 - Grün am 23.12.: `pnpm build`, `pnpm lint`, `pnpm test` (schaltet jeden Look
-  einmal ein), pytest 296, `ruff check .`.
+  einmal ein), pytest 313, `ruff check .`.
 - Voller Pipeline-Lauf rund 5:35 min, reproduzierbar je Plattform (ADR 013/014).
 - Von Tobi abgenommen: die Wolke am Desktop (09.12.), die Farben am
   Vergleichsblatt (12.12.), die Richtung der drei Looks an den Entwürfen
@@ -33,15 +33,14 @@ Starten:
   die Netzwerk-Adresse, die Vite ausgibt), `pnpm test` nach Shader-Änderungen.
 
 ## Last session
-2026-12-23. **Audit des Branches**: `docs/audit-2026-12-23-branch.md`
-(52 Befunde, je mit Stelle und Status).
-- Behoben: der Dev-Server gab über `/data/../…` beliebige Dateien heraus;
-  `parse_law` warf bei Nicht-XML; die Suche fand Titel mit Zeilenumbruch nicht;
-  fehlende Daten hießen „WebGL fehlt"; veraltete Aussagen in Doku und
-  Kommentaren; `web/pnpm.yaml` ist weg (pnpm las sie nie).
-- Nicht angefasst: Verhalten der Pipeline, `/data`, Workflow, Abhängigkeiten.
-- Folge: der nächste `snakemake bundle` rechnet einmal ab Stufe 04 neu
-  (`gii_parser.py` und `law_serializer.py` geändert), ohne Download.
+2026-12-23. **Audit des Branches und danach die offenen Befunde**:
+`docs/audit-2026-12-23-branch.md` (Stelle, Status und Fragen je Befund).
+- Runde 2: geänderte Werte in `config.yaml` lösen jetzt den Neulauf der
+  passenden Stufen aus (B-04, außer der TOC-Adresse: B-14); Gebiet und
+  Knoten-ID haben je eine Quelle; toter Code und `tqdm` raus; `tsc` prüft auch
+  den Smoke-Test.
+- Folge: der nächste `snakemake bundle` rechnet einmal ab Stufe 04 neu, ohne
+  Download. Mit den echten Daten ist das noch nicht gelaufen.
 
 ## Next concrete step
 0. **Tobi schaut sich die drei Looks in der echten Seite an** (`pnpm dev`,
@@ -60,8 +59,8 @@ Starten:
    Kanten sind bisher Gesetz → Gesetz ohne §-Nummer.
 4. Danach Stufe 6 (lokale Physik), dann Stufe 7 (live).
 5. **Aus dem Audit, braucht Tobis Wort:** FA2 liest die Kantengewichte nicht
-   (B-02); Config-Änderungen lösen keinen Neulauf aus (B-04); die wöchentliche
-   Aktualisierung ist seit 14.09. aus (B-01); LICENSE fehlt (D-04); B-12.
+   (B-02); die wöchentliche Aktualisierung ist seit 14.09. aus (B-01); LICENSE
+   fehlt (D-04); B-12. Alle weiteren Fragen: Status `needs Tobi` im Audit.
 
 Nicht von mir aus ansprechen: den Merge nach `main` samt PR #1 (nur auf Tobis
 Wort) und die Lieblingswerte der Regler (kommen irgendwann über „Werte
@@ -70,9 +69,6 @@ kopieren", dann als Standard in `web/src/tuning.ts` eintragen).
 ## Open questions / parked thoughts
 - Die Regler heißen nach dem Licht-Look („Lichter", „Schein"); jeder Look
   deutet sie um. Eigene Namen oder Regler je Look, falls die neuen bleiben.
-- Jetzt im Audit statt hier: Auslieferung von `/data` an den Hoster (B-05),
-  die ungelesenen `.html` aus Stufe 04 und `norm_id` (T-02), `HOME_DISTANCE`
-  fest im Gewebe-Shader (T-18), Fixtures ohne Texte (T-07).
 - Die Farbe eines Gesetzes ohne Code ist eine Schätzung (~4 von 5 richtig);
   die Karte nennt dort weiter kein Rechtsgebiet.
 - FNA-Abdeckung 53,6 % (ADR 002): 2.758 Gesetze fehlen in den Einträgen aus dem
