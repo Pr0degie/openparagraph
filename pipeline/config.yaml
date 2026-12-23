@@ -74,7 +74,12 @@ layout:
     collide: 0.7               # share of an overlap resolved per tick
     spacing: 1.0               # share of a light's drawn diameter kept free
 
+# Stage 17 (ADR 019). Derived from the data of 2026-12: 6,153 laws, 24,694
+# references, 2,852 laws without an FNA code. When a run fails here although the
+# data is right (the corpus grew, say), move the limit and note the new count.
 validation:
-  min_nodes: 5000
-  max_nodes: 8000
-  max_orphan_ratio: 0.35   # if more than this share is unclassified, FNA source is broken
+  min_nodes: 5500          # 6,153 less about 10 %: a download that lost more than ~650 laws fails
+  max_nodes: 6800          # 6,153 plus about 10 %: more means laws counted twice or a new kind of entry in the TOC
+  min_references: 21000    # 24,694 less about 15 %: wider than the laws, a matcher change moves this number more
+  max_references: 28500    # 24,694 plus about 15 %
+  max_no_code_ratio: 0.50  # today 2,852 / 6,153 = 46.4 %; 50 % leaves room for ~225 more laws without a code. More: FNA source is broken

@@ -86,7 +86,7 @@ Acquisition **resolved by Spike B** (see ADR 002):
    gii-toc.xml  ─────▶│  download → parse → classify(FNA)           │
    BMJ FNA PDF  ─────▶│  → extract-refs → embed → neighbors         │
                       │  → build-graph → layout(FA2) → color        │
-                      │  → texts → search-index → bundle             │
+                      │  → texts → search-index → validate → bundle  │
                       └──────────────────┬────────────────────────┘
                                          │ writes /data/**.json + commits
                       ┌──────────────────▼────────────────────────┐
@@ -346,8 +346,9 @@ references read as fine mist rather than spaghetti, subtle node glow.
 15 search_index        search documents (abbreviation, title, short desc) for a later full-text index
 16 bundle              the target to build: requires the files under /data. Writes nothing
                        itself — each stage writes its output in its final shape
-17 validate            stub, not built: assert node/edge counts, no dangling resolver
-                       entries, schema check. Until then nothing checks the generated data
+17 validate            the gate before bundle (src/validator.py, ADR 019): counts within the
+                       limits in config.yaml, no dangling resolver entries or edges, schema,
+                       a text per law. Fails the run; the files are written by then
 ```
 
 Snakemake caches per stage: editing stage 13 (color) re-runs only 13 onward, not
@@ -368,8 +369,8 @@ Planned for Stufe 7 (`ROADMAP.md`); so far only the refresh workflow exists.
 - **Data refresh:** `.github/workflows/data-refresh.yml`, weekly (daily is
   overkill since gii-toc changes infrequently). It runs the pipeline and commits
   the regenerated `/data`, which is meant to trigger the frontend redeploy. Not
-  verified since the pipeline changed in December 2026, and nothing checks the
-  data before the commit (stage 17 is a stub). Switched off at present: GitHub
+  verified since the pipeline changed in December 2026. Stage 17 checks the data
+  first: if it fails, the build fails and nothing is committed. Switched off at present: GitHub
   disabled the workflow on 2026-09-14 after 14 of its 16 runs had failed
   (`docs/audit-2026-12-23-branch.md`, B-01); the data in the repo comes from
   local runs.
@@ -384,7 +385,7 @@ Planned for Stufe 7 (`ROADMAP.md`); so far only the refresh workflow exists.
 | Risk | Bites at | Mitigation |
 |---|---|---|
 | Reference recall < target | now | Dictionary matcher (ADR 011). Known gaps: a name shared by several laws is dropped unless one of two rules picks the target (~125 references still lost); references to single §§ are law-level only |
-| Nothing validates the generated data | Stufe 7 | Stage 17 is a stub (§9). Build it before the weekly refresh commits unattended |
+| A half-failed download goes unnoticed | now | Stage 17 stops the build (ADR 019). Its counts have a margin of about 10 %, so a loss of fewer than ~650 laws still passes |
 | FNA only as PDF | Stufe 0 | **Resolved (ADR 002):** BMJ PDF parse (~54% coverage, improvable); buzer enrichment possible but not built (anti-bot risk); orphans → embedding rule |
 | No pre-2021 version diffs | Later (time axis) | Document honestly; macro time slider still works via `ausfertigung-datum` |
 | GH Actions 6h job limit | Landesrecht | Incremental pipeline (process only changed laws) |

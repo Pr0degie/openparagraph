@@ -5,8 +5,8 @@
 # instead of its 8 and the reference matcher 4 worker processes instead of 8.)
 # Stages communicate only through files. Edit one stage -> only its downstream re-runs.
 #
-# The stages live in rules/NN_*.smk (ARCHITECTURE.md §9). Still stubs, all in
-# this file: the body of `bundle` and `validate` (17).
+# The stages live in rules/NN_*.smk (ARCHITECTURE.md §9); only the target
+# `bundle` is in this file.
 
 configfile: "config.yaml"
 
@@ -39,6 +39,7 @@ include: "rules/12_layout.smk"
 include: "rules/13_color.smk"
 include: "rules/14_render_texts.smk"
 include: "rules/15_search_index.smk"
+include: "rules/17_validate.smk"
 
 # ---------------------------------------------------------------------------
 # Terminal target
@@ -52,6 +53,7 @@ rule bundle:
         f"{DATA}/_global/search-index.json",
         f"{DATA}/_global/reference-resolver.json",
         f"{DATA}/{JUR}/laws",
+        "build/.validated",   # stage 17: without sound data there is no bundle
     output:
         touch(f"{DATA}/.bundle.done")
     run:
@@ -65,16 +67,3 @@ rule bundle:
 #     of their own; number 03 is kept free for fetching that history)
 # 15  Search index  →  rules/15_search_index.smk
 # ---------------------------------------------------------------------------
-
-# ---------------------------------------------------------------------------
-# 17  Validate (integration gate)
-# ---------------------------------------------------------------------------
-rule validate:
-    input:
-        f"{DATA}/{JUR}/nodes.json",
-        f"{DATA}/_global/edges.json",
-        f"{DATA}/_global/reference-resolver.json",
-    output: touch("build/.validated")
-    run:
-        # assert counts in range, no dangling resolver entries, schema valid
-        pass

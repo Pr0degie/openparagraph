@@ -148,9 +148,11 @@ ARCHITECTURE.md in the same change.**
 
 - Pipeline: pytest. Every parser/normalizer stage gets unit tests with real (small)
   fixture XML snippets committed under `pipeline/tests/fixtures/`.
-- The `17_validate` stage is meant to be the integration gate (node/edge counts
-  in range, no dangling resolver entries, schema valid). **It is still a stub**
-  — nothing checks the generated data yet (ROADMAP, Stufe 7).
+- The `17_validate` stage is the integration gate (ADR 019): node/edge counts in
+  range, no dangling resolver entries, schema valid. `bundle` depends on it. Its
+  limits live in `config.yaml` under `validation`; a new field on a node or an
+  edge must be added to `src/validator.py`. After a failed run the files under
+  `/data` are already written — do not commit them.
 - Frontend: keep it light — `pnpm build` (type-check; copies `/data` into
   `dist`), `pnpm lint`, and `pnpm test`: a few unit tests for data loading and
   one smoke test (`web/tests/smoke.test.ts`) that opens the page

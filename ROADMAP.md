@@ -16,7 +16,7 @@ Legend: 🐍 pipeline · 🎨 frontend · 🚀 ops
 - **Stufe 0 — Foundation & spikes:** scaffold, CI; data shape (ADR 001), FNA from
   the BMJ PDF (ADR 002), reference extraction (later replaced, ADR 011).
 - **Stufe 1 — Pipeline backbone:** every law a node, every reference an edge
-  (stages 01–02, 04–08, 11; 03 is not built, 17 is still a stub).
+  (stages 01–02, 04–08, 11; 03 is not built).
 - **Stufe 2 — Layout & color:** embeddings, orphan neighbours, FA2 + depth
   layout, 9 FNA colours with neighbour blending (stages 09–13).
 - **Stufe 3/4 — Frontend & interaction:** the spore cloud (ADR 012) with fly-in,
@@ -74,9 +74,6 @@ instructions.**
 - 🚀 Weekly data refresh (`.github/workflows/data-refresh.yml`): verify it still
   runs end to end on Linux after the Windows-era changes (GPU optional, law
   texts, runtime under the 6 h cap).
-- 🐍 Build stage 17 `validate` (a stub today: counts in range, no dangling
-  resolver entries, schema) and make the refresh depend on it, so it cannot
-  commit broken data unattended.
 - 🚀 Checks on pull requests: lint, type-check, tests on a small sample corpus.
 - 🎨 Loading / error states, about page, first-visit hint; sensible default
   slider values in `web/src/tuning.ts`.
