@@ -22,6 +22,7 @@ const NO_GROUP = 'Ohne Einteilung'
 const MAX_CHIPS = 14
 const MAX_HITS = 8
 const GROW_MS = 14000
+const NOTICE_MS = 8000
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -121,6 +122,18 @@ async function main(): Promise<void> {
     document.documentElement.dataset.look = name
     document.documentElement.dataset.theme = theme
     look.value = name
+    clearTimeout(noticeTimer)
+    notice.hidden = true
+  }
+  // The stored choice stays: a failed download is no reason to forget it, and
+  // the next visit simply tries again.
+  const notice = el('notice')
+  let noticeTimer = 0
+  const labelOf = (name: string) => look.querySelector(`option[value="${name}"]`)?.textContent ?? name
+  cloud.onLookFailed = (name, current) => {
+    notice.textContent = `Die Darstellung „${labelOf(name)}“ konnte nicht gestartet werden. Es bleibt bei „${labelOf(current)}“.`
+    notice.hidden = false
+    noticeTimer = window.setTimeout(() => (notice.hidden = true), NOTICE_MS)
   }
   look.onchange = () => {
     if (!isLookName(look.value)) return

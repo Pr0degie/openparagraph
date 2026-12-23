@@ -61,6 +61,8 @@ export class Cloud {
   onAnchor: (at: ScreenAnchor | null) => void = () => {}
   /** Called when another look has taken over the drawing. */
   onLook: (name: LookName, theme: 'dark' | 'light') => void = () => {}
+  /** `name` could not be started; `current` goes on drawing. */
+  onLookFailed: (name: LookName, current: LookName) => void = () => {}
 
   private readonly n: number
   private readonly renderer: THREE.WebGLRenderer
@@ -265,6 +267,9 @@ export class Cloud {
         next = create(this.host)
       } catch (error) {
         console.error(`look "${name}" failed to start`, error)
+        if (request !== this.lookRequest) return // nobody is waiting for it any more
+        this.onLook(this.lookName, this.look.theme) // the page must name the look that is drawn
+        this.onLookFailed(name, this.lookName)
         return
       }
       this.look.dispose()

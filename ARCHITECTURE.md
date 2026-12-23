@@ -279,7 +279,9 @@ references read as fine mist rather than spaghetti, subtle node glow.
   (stained cells on a light ground), Gewebe (laws fuse into tissue). Every look
   works with every view, the selection, the time slider and the sliders; looks
   on a light ground switch the page chrome to dark text (`data-theme`). The
-  choice is remembered in the browser.
+  choice is remembered in the browser. If a look cannot start, the current one
+  keeps drawing, the selector goes back to it and a short message says so; the
+  remembered choice stays and is tried again on the next visit.
 - **Entry:** the spores fly in from outside and settle into the layout; the cloud
   then drifts and slowly rotates.
 - **Motion tiers:** "Auto" measures the frame rate after the fly-in and switches the

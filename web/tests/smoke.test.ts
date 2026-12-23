@@ -167,3 +167,35 @@ test('the page works at phone size', async () => {
   await page.waitForTimeout(300)
   expect(problems).toEqual([])
 }, 60_000)
+
+test('a look that fails to start says so, and the choice is kept', async () => {
+  const { page } = await open({ width: 390, height: 780 })
+  const stored = () => page.evaluate(() => localStorage.getItem('openparagraph.look'))
+  await page.route('**/looks/gewebe*', (route) => route.abort()) // a lost connection, as good as a missing GPU feature
+
+  await page.selectOption('#look', 'gewebe')
+  await page.waitForSelector('#notice:not([hidden])')
+  expect(await page.textContent('#notice')).toBe('Die Darstellung „Gewebe“ konnte nicht gestartet werden. Es bleibt bei „Licht“.')
+  expect(await page.inputValue('#look')).toBe('light') // the selector names what is drawn
+  expect(await stored()).toBe('gewebe')
+  const notice = (await page.locator('#notice').boundingBox())!
+  expect(notice.x).toBeGreaterThanOrEqual(0)
+  expect(notice.x + notice.width).toBeLessThanOrEqual(390)
+
+  // a look that starts clears the message
+  await page.selectOption('#look', 'ball')
+  await page.waitForSelector('#notice', { state: 'hidden' })
+
+  // the kept choice is tried again on the next visit, and fails the same way
+  await page.evaluate(() => localStorage.setItem('openparagraph.look', 'gewebe'))
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForSelector('#notice:not([hidden])')
+  expect(await page.inputValue('#look')).toBe('light')
+  expect(await stored()).toBe('gewebe')
+
+  // without the obstacle it starts
+  await page.unroute('**/looks/gewebe*')
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForFunction(() => document.documentElement.dataset.look === 'gewebe')
+  expect(await page.isHidden('#notice')).toBe(true)
+}, 60_000)
