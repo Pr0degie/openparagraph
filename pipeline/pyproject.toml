@@ -29,7 +29,6 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
-    "matplotlib>=3.9",                   # debug render of the colored layout (Stufe 2)
 ]
 
 # Scale-out, not installed by default:
