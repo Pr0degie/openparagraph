@@ -44,7 +44,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design.
 
 | | |
 |---|---|
-| Pipeline | Python 3.12, Snakemake, lxml, sentence-transformers, fa2_modified |
+| Pipeline | Python 3.12 or newer, Snakemake, lxml, sentence-transformers, fa2_modified |
 | References | own dictionary matcher (`pipeline/src/ref_matcher.py`) |
 | Frontend | TypeScript, Vite, Three.js (custom point shaders) |
 | Hosting | Static (Vercel / Netlify / GH Pages) + GitHub Actions cron (switched off at present) |

@@ -89,7 +89,7 @@ ARCHITECTURE.md in the same change.**
 
 ## Pipeline conventions (`/pipeline`)
 
-- Python 3.12, managed with **uv**. Don't use `pip` directly; use `uv add`.
+- Python 3.12 or newer, managed with **uv**. Don't use `pip` directly; use `uv add`.
 - Each Snakemake rule = one stage, in a file named `rules/NN_verb.smk` (e.g.
   `rules/12_layout.smk`); the rule itself is named `verb` (`layout`), because a
   Snakemake rule name cannot start with a digit.

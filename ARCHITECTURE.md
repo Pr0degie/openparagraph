@@ -105,7 +105,7 @@ not read yet — it is the source for the later version history (§2.1).
 
 | Layer | Choice | Why this over alternatives |
 |---|---|---|
-| Pipeline language | **Python 3.12** | Best ecosystem for XML, graphs, embeddings, ML |
+| Pipeline language | **Python 3.12 or newer** | Best ecosystem for XML, graphs, embeddings, ML |
 | Orchestration | **Snakemake** | Incremental re-runs (skip unchanged stages); standard in data/research OSS |
 | Reference parsing | **Own dictionary matcher** (`src/ref_matcher.py`) | The corpus is closed, so every target law is known by name. Matching those names (declension-tolerant) finds ~4× the references `legal-reference-extraction` + resolver did, in seconds, with no dependency. See ADR 011 |
 | FNA classification | **`pdfplumber`** on the BMJ's annual FNA PDF | The only official source of the taxonomy; one download, no rate limits. See ADR 002 |
