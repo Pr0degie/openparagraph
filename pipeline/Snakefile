@@ -11,7 +11,7 @@
 configfile: "config.yaml"
 
 DATA = "../data"
-JUR = "de-bund"   # v1 jurisdiction; pipeline stays jurisdiction-parameterized
+JUR = config["jurisdiction"]   # names the output folder; the rules take the ids from the same value
 
 
 def code(*modules):
