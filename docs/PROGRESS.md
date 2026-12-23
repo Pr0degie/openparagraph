@@ -88,5 +88,5 @@ kopieren", dann als Standard in `web/src/tuning.ts` eintragen).
   mit GPU-Embeddings am Stück (5:35 ist gerechnet).
 - Kleinkram: bei gewähltem Gesetz zeigen zwei Läufe leicht verschiedene
   Namens-Labels (WebGL-Bild gleich, Ursache offen); Stufe 09 fragt bei jedem
-  Lauf den Hugging-Face-Hub (`HF_HUB_OFFLINE=1`); `web/pnpm.yaml` doppelt
-  `pnpm-workspace.yaml`; die Fixtures in `web/public/data` haben keine Texte.
+  Lauf den Hugging-Face-Hub (`HF_HUB_OFFLINE=1`); die Fixtures in
+  `web/public/data` haben keine Texte.
