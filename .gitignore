@@ -8,7 +8,7 @@ pipeline/.venv/
 pipeline/build/
 pipeline/.snakemake/
 
-# Generated data (the /data dir is committed only from CI; build scratch is not)
+# Generated data (the /data dir is committed, by a local run or by CI; build scratch is not)
 data/build/
 # Snakemake completion marker, not an artifact
 data/.bundle.done
