@@ -308,7 +308,7 @@ async function main(): Promise<void> {
     el('motion').textContent = `Bewegung: ${motionLabel[cloud.mode]}${state}`
   }
   el('motion').onclick = () => cloud.cycleMotion()
-  cloud.onStatus(true, null)
+  cloud.onStatus(true)
 }
 
 void main()

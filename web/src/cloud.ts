@@ -55,8 +55,8 @@ export class Cloud {
 
   /** Called when the user taps a spore (index) or empty space (-1). */
   onPick: (index: number) => void = () => {}
-  /** Called whenever the effective motion state or the frame rate changes. */
-  onStatus: (motionOn: boolean, fps: number | null) => void = () => {}
+  /** Called when the effective motion state changes, and about once a second while frames are drawn. */
+  onStatus: (motionOn: boolean) => void = () => {}
   /** Called after every drawn frame: where the selected law sits on screen (null: none, or behind the camera). */
   onAnchor: (at: ScreenAnchor | null) => void = () => {}
   /** Called when another look has taken over the drawing. */
@@ -250,10 +250,6 @@ export class Cloud {
     return this.motionMode
   }
 
-  get lookNow(): LookName {
-    return this.lookName
-  }
-
   /**
    * Hands the drawing to another look (ADR 017). Looks other than the classic
    * one are downloaded on first use; until the new one is ready — or if it
@@ -279,10 +275,6 @@ export class Cloud {
     this.lookName = name
     this.dirty = true
     this.onLook(name, this.look.theme)
-  }
-
-  get view(): ViewMode {
-    return this.viewMode
   }
 
   /** 2D: the pipeline's flat map seen head-on, drag moves it. 2.5D: the same map
@@ -366,7 +358,7 @@ export class Cloud {
       (this.motionMode === 'auto' && !this.reducedMotion && this.autoVerdict !== false)
     this.uniforms.uDrift.value = this.motionOn ? this.t.drift : 0
     this.dirty = true
-    this.onStatus(this.motionOn, null)
+    this.onStatus(this.motionOn)
   }
 
   /** CSS pixels per world unit at distance 1. */
@@ -471,8 +463,7 @@ export class Cloud {
   private startLoop(): void {
     let last = performance.now()
     const t0 = last
-    let frames = 0
-    let fpsSince = last
+    let statusAt = last
     const measure = { frames: 0, seconds: 0 }
 
     const frame = (now: number) => {
@@ -543,11 +534,9 @@ export class Cloud {
       })
       this.onAnchor(this.selected >= 0 ? this.anchorOf(this.selected) : null)
 
-      frames++
-      if (now - fpsSince > 1000) {
-        this.onStatus(this.motionOn, Math.round((frames * 1000) / (now - fpsSince)))
-        frames = 0
-        fpsSince = now
+      if (now - statusAt > 1000) {
+        this.onStatus(this.motionOn)
+        statusAt = now
       }
     }
     requestAnimationFrame(frame)
