@@ -22,7 +22,7 @@ Don't start touching files until that handshake is done.
 |---|---|
 | `ARCHITECTURE.md` | Only when the task touches design. Skim the relevant section; don't re-read top to bottom. |
 | `ROADMAP.md` | When transitioning into a new stage, or when the user asks "what's the goal of Stufe X?" |
-| Older ADRs in `docs/decisions/` | When working in the area they cover (e.g. reading `003-layout-stability.md` before touching layout code) |
+| Older ADRs in `docs/decisions/` | When working in the area they cover (e.g. reading `003-reference-resolver.md` before touching reference resolution) |
 | `README.md` | Almost never — it's for external readers, not internal work. Read only if you're about to change it. |
 
 Eagerly loading everything fills the context window before useful work starts.
@@ -81,7 +81,9 @@ ARCHITECTURE.md in the same change.**
 ## Pipeline conventions (`/pipeline`)
 
 - Python 3.12, managed with **uv**. Don't use `pip` directly; use `uv add`.
-- Each Snakemake rule = one stage, named `NN_verb` (e.g. `12_layout`).
+- Each Snakemake rule = one stage, in a file named `rules/NN_verb.smk` (e.g.
+  `rules/12_layout.smk`); the rule itself is named `verb` (`layout`), because a
+  Snakemake rule name cannot start with a digit.
 - Stages must be **idempotent** and **deterministic** (fixed random seeds; the
   layout seed lives in config so re-runs reproduce coordinates).
 - Use **lxml** for XML. The GII source XML is dirty (style markup, not pure
