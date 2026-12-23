@@ -1,6 +1,6 @@
 # 006 — Stage 07: ProcessPoolExecutor for refex, filter before disk
 
-**Status:** accepted  
+**Status:** superseded by 011  
 **Date:** 2026-05-30
 
 ## Context

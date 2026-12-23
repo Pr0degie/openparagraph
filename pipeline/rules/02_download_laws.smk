@@ -1,17 +1,21 @@
-# Stage 02 — parallel download of all ~6000 law xml.zips.
-# Input:  build/toc.json
-# Output: build/laws_xml/   — one {slug}.xml per law (used by Stage 04)
-#         build/slug_table.json — {slug: {jurabk, langue, ausfertigung_datum}}
-#                                  (used by Stage 08 resolver)
+# Stage 02 — download every law's xml.zip, then index the headers.
 #
-# Resumable: already-present {slug}.xml files are skipped.  Interrupt and
-# re-run; only missing laws are fetched.
+# Two rules, because they change for different reasons:
+#
+#   download_laws     build/toc.json → build/laws_xml/   ({slug}.xml per law)
+#   build_slug_table  build/laws_xml/ → build/slug_table.json
+#                     {slug: {jurabk, amtabk, langue, kurzue, ausfertigung_datum}}
+#
+# Snakemake clears a directory() output before it re-runs the rule, so a re-run
+# of the download always fetches all ~6000 laws again (that is also what keeps
+# them fresh). While the table was written by the same rule, a change to the
+# header parser cost a full download. Now it costs a few seconds.
 
 rule download_laws:
-    input: "build/toc.json"
-    output:
-        laws_xml=directory("build/laws_xml"),
-        slug_table="build/slug_table.json",
+    input:
+        "build/toc.json",
+        code=code("downloader"),
+    output: directory("build/laws_xml")
     threads: 8
     run:
         import json
@@ -25,11 +29,10 @@ rule download_laws:
 
         sys.path.insert(0, str(Path(workflow.snakefile).parent))
         from src.downloader import HEADERS, fetch_law_xml
-        from src.gii_parser import parse_law
 
         _log = logging.getLogger("stage02")
-        toc: dict = json.loads(Path(input[0]).read_text())
-        xml_dir = Path(output.laws_xml)
+        toc: dict = json.loads(Path(input[0]).read_text(encoding="utf-8"))
+        xml_dir = Path(output[0])
         xml_dir.mkdir(parents=True, exist_ok=True)
 
         # Per-thread HTTP session (requests.Session is not thread-safe for writes).
@@ -41,45 +44,76 @@ rule download_laws:
                 _tls.s.headers.update(HEADERS)
             return _tls.s
 
-        slug_table: dict = {}
-        lock = threading.Lock()
-
-        def process_one(item: tuple) -> None:
+        def fetch_one(item: tuple) -> bool:
             slug, info = item
-            xml_path = xml_dir / f"{slug}.xml"
-
-            if xml_path.exists() and xml_path.stat().st_size > 0:
-                xml_bytes = xml_path.read_bytes()
-            else:
-                xml_bytes = fetch_law_xml(info["zip_url"], slug, _session())
-                if xml_bytes is None:
-                    return
-                xml_path.write_bytes(xml_bytes)
-
-            law = parse_law(xml_bytes, source=slug)
-            # Only add to slug_table if we got at least one identifying field.
-            if law.jurabk or law.langue:
-                with lock:
-                    slug_table[slug] = {
-                        "jurabk": law.jurabk,
-                        "langue": law.langue,
-                        "ausfertigung_datum": law.ausfertigung_datum,
-                    }
+            xml_bytes = fetch_law_xml(info["zip_url"], slug, _session())
+            if xml_bytes is None:
+                return False
+            (xml_dir / f"{slug}.xml").write_bytes(xml_bytes)
+            return True
 
         total = len(toc)
-        done = 0
+        done = fetched = 0
         with ThreadPoolExecutor(max_workers=threads) as pool:
-            futs = {pool.submit(process_one, item): item[0] for item in toc.items()}
+            futs = {pool.submit(fetch_one, item): item[0] for item in toc.items()}
             for fut in as_completed(futs):
                 try:
-                    fut.result()
+                    fetched += fut.result()
                 except Exception as exc:
                     _log.warning("unhandled error for %s: %s", futs[fut], exc)
                 done += 1
                 if done % 500 == 0:
                     _log.info("processed %d / %d", done, total)
 
-        _log.info("slug_table: %d / %d laws have jurabk or langue", len(slug_table), total)
-        Path(output.slug_table).write_text(
-            json.dumps(slug_table, indent=2, ensure_ascii=False)
+        _log.info("downloaded %d / %d laws", fetched, total)
+
+
+rule build_slug_table:
+    input:
+        "build/laws_xml",
+        code=code("gii_parser"),
+    output: "build/slug_table.json"
+    threads: 8
+    run:
+        import json
+        import logging
+        import sys
+        from concurrent.futures import ThreadPoolExecutor
+        from pathlib import Path
+
+        sys.path.insert(0, str(Path(workflow.snakefile).parent))
+        from src.gii_parser import parse_law
+
+        _log = logging.getLogger("stage02")
+        # by name, not by path: paths compare case-insensitively on Windows
+        xml_files = sorted(Path(input[0]).glob("*.xml"), key=lambda p: p.name)
+
+        def header(xml_path: Path):
+            try:
+                return parse_law(xml_path.read_bytes(), source=xml_path.stem)
+            except Exception as exc:
+                _log.warning("unreadable %s: %s — skipped", xml_path.name, exc)
+                return None
+
+        # Sorted in, sorted out: the table's key order does not depend on which
+        # thread finishes first.
+        with ThreadPoolExecutor(max_workers=threads) as pool:
+            laws = list(pool.map(header, xml_files))
+
+        slug_table: dict = {}
+        for xml_path, law in zip(xml_files, laws):
+            # Only laws with at least one identifying field.
+            if law is not None and (law.jurabk or law.langue):
+                slug_table[xml_path.stem] = {
+                    "jurabk": law.jurabk,
+                    "amtabk": law.amtabk,
+                    "langue": law.langue,
+                    "kurzue": law.kurzue,
+                    "ausfertigung_datum": law.ausfertigung_datum,
+                }
+
+        _log.info("slug_table: %d / %d laws have jurabk or langue", len(slug_table), len(xml_files))
+        Path(output[0]).write_text(
+            json.dumps(slug_table, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )

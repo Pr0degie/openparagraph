@@ -1,4 +1,3 @@
-import pytest
 
 from src.fna_parser import (
     build_join_maps,

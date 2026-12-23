@@ -19,7 +19,24 @@ def texts_for_embedding(laws_classified: dict[str, dict]) -> tuple[list[str], li
     return slugs, texts
 
 
-def embed(texts: list[str], model_name: str, batch_size: int = 64) -> np.ndarray:
+def pick_device(preference: str = "auto") -> str:
+    """Where to compute: "auto" means the GPU if this machine has a usable one.
+
+    A graphics card embeds the corpus in seconds, a CPU in about two minutes.
+    The two round differently in the last digits, so a machine with a GPU and
+    one without (CI) do not produce bit-identical embeddings — accepted, see
+    ADR 014. Set `embeddings.device: cpu` to compare like with like.
+    """
+    if preference != "auto":
+        return preference
+    import torch  # noqa: PLC0415
+
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def embed(
+    texts: list[str], model_name: str, batch_size: int = 64, device: str = "auto"
+) -> np.ndarray:
     """Load SentenceTransformer model and encode texts.
 
     Returns float32 ndarray of shape (N, D), L2-normalised.
@@ -27,7 +44,7 @@ def embed(texts: list[str], model_name: str, batch_size: int = 64) -> np.ndarray
     """
     from sentence_transformers import SentenceTransformer  # noqa: PLC0415
 
-    model = SentenceTransformer(model_name)
+    model = SentenceTransformer(model_name, device=pick_device(device))
     return model.encode(
         texts,
         batch_size=batch_size,

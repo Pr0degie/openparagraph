@@ -1,6 +1,6 @@
 # 004 — norm_id: enbez-derived, URL-safe stable identifiers
 
-**Status:** accepted  
+**Status:** accepted — implemented, but nothing reads the ids yet (addendum)  
 **Date:** 2026-05-30
 
 ## Context
@@ -49,3 +49,16 @@ Implemented in `src/law_serializer.py::norm_id()`.
 - Laws that rename a § (e.g. renumber after a reform) will invalidate the
   corresponding patch anchor.  This is inherent to any enbez-based scheme and
   matches how legal citations work in practice.
+
+## Addendum 2026-12-11 — the ids exist, their readers do not
+
+- `norm_id()` is implemented as decided, and stage 04 stores a `norm_id` with
+  every norm in `build/laws_parsed/<slug>.json`.
+- Both readers named in the context are gone or not built. "Stage 14 (diff
+  cache)" became `render_texts` (ADR 015), whose `laws/<slug>.json` carries no
+  `norm_id`; the reader window jumps to a provision by its position in the
+  list. Diffs moved to "Later" (ROADMAP). References are law-level (ADR 011),
+  so `{slug}#{norm_id}` links do not exist.
+- Stage 04 still writes `<slug>.html` next to each JSON (`law_to_html`, 6 153
+  files, 266 MB in `build/`). Nothing reads them.
+- The scheme stays the one to use when § anchors or diffs are built.

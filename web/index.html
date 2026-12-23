@@ -3,10 +3,72 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OpenParagraph</title>
+    <meta name="description" content="Alle deutschen Bundesgesetze als 3D-Sporenwolke: jedes Gesetz ein Punkt, jeder Verweis eine Verbindung." />
+    <title>openparagraph</title>
   </head>
   <body>
-    <div id="app"></div>
+    <canvas id="gl" aria-label="3D-Wolke der Bundesgesetze"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="status">Lade Gesetze …</div>
+
+    <div id="top">
+      <div id="searchwrap">
+        <input id="q" type="search" placeholder="Gesetz suchen, z. B. ZPO" autocomplete="off" aria-label="Gesetz suchen" />
+        <ul id="hits"></ul>
+      </div>
+      <button id="legendBtn" class="pill" aria-expanded="false" aria-controls="legend" hidden>Farben</button>
+      <button id="tuneBtn" class="pill" aria-expanded="false" aria-controls="tune">Regler</button>
+      <div id="views" class="pill" role="group" aria-label="Ansicht">
+        <button data-view="2d" aria-pressed="false">2D</button>
+        <button data-view="2.5d" aria-pressed="false">2,5D</button>
+        <button data-view="3d" aria-pressed="true">3D</button>
+      </div>
+      <select id="look" class="pill" aria-label="Darstellung der Gesetze">
+        <option value="light">Licht</option>
+        <option value="ball">Kugel</option>
+        <option value="myzel">Myzel</option>
+        <option value="mikroskop">Mikroskop</option>
+        <option value="gewebe">Gewebe</option>
+      </select>
+    </div>
+    <ul id="legend" hidden></ul>
+    <section id="tune" aria-label="Regler für das Aussehen der Wolke" hidden></section>
+
+    <section id="card" hidden aria-live="polite">
+      <button id="close" aria-label="Auswahl schließen">×</button>
+      <h2 id="cAbk"></h2>
+      <p id="cTitle"></p>
+      <div class="meta"><span id="cArea"></span><span id="cYear"></span><span id="cRefs"></span></div>
+      <button id="read" class="pill" aria-pressed="false" aria-controls="reader" hidden>Text lesen</button>
+      <h3 id="cInH">Wird zitiert von</h3>
+      <div class="chips" id="cIn"></div>
+      <h3 id="cOutH">Verweist auf</h3>
+      <div class="chips" id="cOut"></div>
+    </section>
+
+    <div id="bottom">
+      <div class="row">
+        <button id="grow" class="pill">▶ Wachsen</button>
+        <input id="year" type="range" step="1" aria-label="Stand im Jahr" />
+      </div>
+      <div class="row spread">
+        <span id="yearOut"></span>
+        <button id="motion" class="pill"></button>
+      </div>
+    </div>
+
+    <!-- the selected law's text; stands next to its light (reader.ts) -->
+    <div id="tether" hidden aria-hidden="true"></div>
+    <section id="reader" hidden aria-label="Gesetzestext">
+      <header>
+        <b class="r-abk"></b>
+        <select class="r-jump" aria-label="Zu einer Vorschrift springen" hidden></select>
+        <a class="r-source" target="_blank" rel="noopener" hidden>Original ↗</a>
+        <button class="r-close" aria-label="Text schließen">×</button>
+      </header>
+      <div class="r-body" tabindex="0"></div>
+    </section>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

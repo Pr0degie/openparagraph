@@ -2,10 +2,13 @@
 # Input:  build/laws_xml/   ({slug}.xml per law, from Stage 02)
 # Output: build/laws_parsed/ ({slug}.json + {slug}.html per law)
 #
-# Resumable: slugs that already have both output files are skipped.
+# Not resumable: Snakemake empties a directory() output before the rule runs,
+# so a re-run parses every law again and the skip below never fires.
 
 rule parse_laws:
-    input: "build/laws_xml"
+    input:
+        "build/laws_xml",
+        code=code("gii_parser", "law_serializer"),
     output: directory("build/laws_parsed")
     threads: 8
     run:
@@ -38,9 +41,10 @@ rule parse_laws:
             law = parse_law(xml_bytes, source=slug)
 
             json_out.write_text(
-                json.dumps(law_to_dict(slug, law), ensure_ascii=False)
+                json.dumps(law_to_dict(slug, law), ensure_ascii=False),
+                encoding="utf-8",
             )
-            html_out.write_text(law_to_html(slug, law))
+            html_out.write_text(law_to_html(slug, law), encoding="utf-8")
 
         total = len(xml_files)
         done = 0

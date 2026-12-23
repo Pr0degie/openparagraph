@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import pytest
 
 from src.toc_parser import parse_toc_xml, slug_from_link, zip_url_from_link
 

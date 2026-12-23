@@ -1,6 +1,6 @@
 # 007 — Stage 08: three-key jurabk index, laws_classified dropped as input
 
-**Status:** accepted  
+**Status:** superseded by 011  
 **Date:** 2026-05-30
 
 ## Context

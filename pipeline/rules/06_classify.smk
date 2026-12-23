@@ -10,6 +10,7 @@ rule classify:
     input:
         laws="build/laws_parsed",
         fna="build/fna_map.json",
+        code=code("classifier"),
     output: "build/laws_classified.json"
     threads: 8
     run:
@@ -24,7 +25,7 @@ rule classify:
 
         _log = logging.getLogger("stage06")
 
-        fna_map: dict = json.loads(Path(input.fna).read_text())
+        fna_map: dict = json.loads(Path(input.fna).read_text(encoding="utf-8"))
         laws_dir = Path(input.laws)
         json_files = sorted(laws_dir.glob("*.json"))
         _log.info("Classifying %d laws", len(json_files))
@@ -34,7 +35,7 @@ rule classify:
 
         def process_one(json_path: Path) -> None:
             slug = json_path.stem
-            law_dict = json.loads(json_path.read_text())
+            law_dict = json.loads(json_path.read_text(encoding="utf-8"))
             fna_code = fna_map.get(slug)
             record = classify_law(slug, law_dict, fna_code)
             with lock:
@@ -59,6 +60,11 @@ rule classify:
             matched, total, 100 * matched / total if total else 0,
         )
 
+        # In slug order, not in the order the threads happened to finish: the
+        # node order downstream follows this file, and the layout used to come
+        # out differently on every run because of it.
+        classified = {slug: classified[slug] for slug in sorted(classified)}
         Path(output[0]).write_text(
-            json.dumps(classified, indent=2, ensure_ascii=False)
+            json.dumps(classified, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )

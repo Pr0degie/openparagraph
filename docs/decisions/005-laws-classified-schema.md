@@ -61,3 +61,14 @@ once rather than re-reading 6 000 JSON files in Stage 09.
 - The `opening_text` field is a heuristic (first usable norm text).  Laws with
   only structural norms (tables, annexes) may get `null`; Stage 09 must handle
   this gracefully (skip embedding or use title only).
+
+## Addendum 2026-12-11 — checked against the code
+
+The schema is as decided: `slug`, `jurabk`, `amtabk`, `langue`,
+`ausfertigung_datum`, `norm_count`, `fna_code`, `main_group` (int or null),
+`opening_text` (≤ 500 chars, null for 171 laws). `meta_cluster` is assigned in
+stage 13.
+
+Changed since: stage 08 no longer reads `laws_parsed` (since ADR 011 it only
+maps slugs to node ids); stages 07 and 14 do. The file is written sorted by
+slug, because its order decides the node order and with it the layout (ADR 013).
