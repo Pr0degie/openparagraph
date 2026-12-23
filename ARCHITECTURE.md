@@ -127,8 +127,10 @@ not read yet — it is the source for the later version history (§2.1).
 
 ## 5. Data model
 
-Jurisdiction-aware from day one, even though only `DE-BUND` is emitted so far. This avoids
-a painful schema migration when Landesrecht and EU law arrive.
+Jurisdiction-aware from day one, even though only `de-bund` is emitted so far. This avoids
+a painful schema migration when Landesrecht and EU law arrive. Nodes carry the
+jurisdiction as a field, always lowercase; edges do not — the prefix of the node
+ids at both ends (`de-bund/BGB`) is enough.
 
 ### Node (`/data/<jurisdiction>/nodes.json`, one entry per law)
 ```jsonc

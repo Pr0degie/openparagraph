@@ -67,9 +67,11 @@ ARCHITECTURE.md in the same change.**
 2. **Respect the stage boundaries.** The pipeline is a Snakemake DAG. A change to
    one stage should not silently couple to another. Stages communicate only
    through files in `/data` (or stage-local temp dirs).
-3. **Jurisdiction-aware always.** Every node/edge carries a `jurisdiction` field
-   even though only `DE-BUND` is emitted so far. Never hardcode `DE-BUND` assumptions into
-   shared code — go through the meta-taxonomy layer.
+3. **Jurisdiction-aware always.** Every node carries a `jurisdiction` field
+   (lowercase: `de-bund`) even though only `de-bund` is emitted so far. Edges have
+   no such field: the prefix of their node ids (`de-bund/BGB`) says it. Never
+   hardcode `de-bund` assumptions into shared code — go through the meta-taxonomy
+   layer.
 4. **Don't promise pre-2021 diffs.** Fine-grained version history starts ~April
    2021. The macro time slider (node birth) uses `ausfertigung-datum` and
    does cover full history; keep these two layers distinct.
