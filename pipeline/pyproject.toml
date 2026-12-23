@@ -10,7 +10,6 @@ dependencies = [
     "snakemake>=8.0",
     "lxml>=5.0",
     "requests>=2.32",
-    "tqdm>=4.66",
     "networkx>=3.3",
     "fa2-modified>=0.3",                 # pure-Python ForceAtlas2 (no Java/Gephi)
     "sentence-transformers>=3.0",        # distiluse multilingual embeddings
