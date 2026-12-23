@@ -1,12 +1,11 @@
 """Serialize Law objects to JSON dicts and base HTML.
 
 JSON (build/laws_parsed/{slug}.json) — used by Stage 06 (classify),
-  Stage 07 (extract_refs), and Stage 08 (resolve_refs).
+  Stage 07 (extract_refs), and Stage 14 (render_texts).
 
-HTML (build/laws_parsed/{slug}.html) — stable base for Stage 14
-  (diff_cache). Each norm is a <section id="{norm_id}"> so forward
-  patches can target individual paragraphs.  Citation <span data-ref-id>
-  elements are added by the frontend at render time via reference-resolver.json.
+HTML (build/laws_parsed/{slug}.html) — meant as the stable base for a later
+  diff cache: each norm is a <section id="{norm_id}"> so forward patches can
+  target individual paragraphs.  Nothing reads it yet (ADR 004, addendum).
 """
 from __future__ import annotations
 
@@ -62,9 +61,10 @@ def law_to_dict(slug: str, law: Law) -> dict:
 def law_to_html(slug: str, law: Law) -> str:
     """Render a Law as base HTML for the diff cache.
 
-    Each norm becomes <section id="{norm_id}"> so Stage 14 can generate
-    per-paragraph patches.  The text_xml content is embedded verbatim —
-    it comes from lxml serialization of GII's own XML, not user input.
+    Each norm becomes <section id="{norm_id}"> so a later diff stage can
+    generate per-paragraph patches (not built).  The text_xml content is
+    embedded verbatim — it comes from lxml serialization of GII's own XML,
+    not user input.
     """
     abk = html.escape(law.jurabk or slug)
     title = html.escape(law.langue or law.jurabk or slug)

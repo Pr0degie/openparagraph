@@ -2,7 +2,8 @@
 # Input:  build/laws_xml/   ({slug}.xml per law, from Stage 02)
 # Output: build/laws_parsed/ ({slug}.json + {slug}.html per law)
 #
-# Resumable: slugs that already have both output files are skipped.
+# Not resumable: Snakemake empties a directory() output before the rule runs,
+# so a re-run parses every law again and the skip below never fires.
 
 rule parse_laws:
     input:

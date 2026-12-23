@@ -4,10 +4,10 @@
 #
 # One file per law: the frontend fetches it when a law is opened, never all of
 # them. The norm text in laws_parsed is GII's own markup; src/text_renderer.py
-# turns it into plain HTML (ADR 015). About 250 MB in total, 7 KB at the median.
+# turns it into plain HTML (ADR 015). About 200 MB in total, 6 KB at the median.
 #
-# This is the current text only. Versions and diffs (ARCHITECTURE.md §5) will
-# sit next to these files once Stufe 5 gets there.
+# This is the current text only. Versions and diffs (ARCHITECTURE.md §5) are
+# planned to sit next to these files (ROADMAP, "Later").
 
 rule render_texts:
     input:

@@ -1,8 +1,10 @@
 """Stage 15 — search index documents for the frontend.
 
-Emits a compact JSON array of documents; the frontend builds its FlexSearch
-index from these at load time. We ship the searchable *documents*, not a binary
-FlexSearch export, because the pipeline is Python and FlexSearch is a JS library.
+Emits a compact JSON array of documents, meant for a FlexSearch index the
+frontend builds at load time. The frontend does not load this file yet — its
+search is a substring match over nodes.json. We ship the searchable *documents*,
+not a binary FlexSearch export, because the pipeline is Python and FlexSearch is
+a JS library.
 
 Searchable fields per document: jurabk + title + a short description (the law's
 opening_text, truncated).

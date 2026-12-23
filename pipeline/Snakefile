@@ -5,9 +5,8 @@
 # instead of its 8 and the reference matcher 4 worker processes instead of 8.)
 # Stages communicate only through files. Edit one stage -> only its downstream re-runs.
 #
-# This is a SKELETON. Each rule's shell/run body is a stub to be implemented
-# per ARCHITECTURE.md §9. Inputs/outputs are declared so the DAG is correct
-# from day one and Snakemake's incremental caching works.
+# The stages live in rules/NN_*.smk (ARCHITECTURE.md §9). Still stubs, all in
+# this file: the body of `bundle`, `clone_history` (03) and `validate` (17).
 
 configfile: "config.yaml"
 
