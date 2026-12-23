@@ -47,6 +47,7 @@ rule bundle:
     input:
         f"{DATA}/{JUR}/nodes.json",
         f"{DATA}/_global/edges.json",
+        f"{DATA}/_global/edges-slim.json",
         f"{DATA}/_global/layout.json",
         f"{DATA}/_global/search-index.json",
         f"{DATA}/_global/reference-resolver.json",

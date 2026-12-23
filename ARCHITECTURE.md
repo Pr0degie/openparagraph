@@ -167,6 +167,11 @@ ids at both ends (`de-bund/BGB`) is enough.
   "valid_to": null
 }
 ```
+This full list is what the layout and the colour read. The frontend loads
+`/data/_global/edges-slim.json` (ADR 018): the `explicit` edges only, without
+null fields and indentation, otherwise the same objects. Where that file is
+missing it falls back to `edges.json`.
+
 Edges may be cross-jurisdiction from day one (a DE law can reference
 `eu/CELEX:32016R0679`); the target simply won't resolve to a node until EU data exists.
 
@@ -333,6 +338,7 @@ references read as fine mist rather than spaghetti, subtle node glow.
    text_votes          per unclassified law: main groups of its top-K *coded* neighbors
                        → text evidence for its colour (ADR 016)
 11 build_graph         assemble nodes + (hard + soft) edges; degree/in_degree from explicit refs only
+   slim_edges          edges.json → edges-slim.json for the frontend: explicit edges only (ADR 018)
 12 layout              fa2_modified on union graph → x/y (+ PCA z), then 3D relaxation (ADR 012)
 13 color               apply three-rule color logic
 14 render_texts        per law: GII markup → clean HTML → laws/<slug>.json (src/text_renderer.py,

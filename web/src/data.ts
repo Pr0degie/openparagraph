@@ -18,8 +18,16 @@ export async function loadNodes(jurisdiction = 'de-bund'): Promise<GraphNode[]> 
   return parsed(await fetch(`/data/${jurisdiction}/nodes.json`), 'nodes.json')
 }
 
+/**
+ * The references. `edges-slim.json` leaves out what the cloud does not draw;
+ * data built before it existed has only the full list (ADR 018).
+ */
 export async function loadEdges(): Promise<GraphEdge[]> {
-  return parsed(await fetch('/data/_global/edges.json'), 'edges.json')
+  try {
+    return await parsed<GraphEdge[]>(await fetch('/data/_global/edges-slim.json'), 'edges-slim.json')
+  } catch {
+    return parsed(await fetch('/data/_global/edges.json'), 'edges.json')
+  }
 }
 
 /**

@@ -3,7 +3,8 @@
 #         build/edges_structural.json  (Stage 08 — explicit §-reference edges)
 #         build/edges_soft.json        (Stage 10 — embedding neighbour edges)
 # Output: build/graph_nodes.json       (for Stage 12 layout + Stage 13 color)
-#         data/_global/edges.json      (union edge list for frontend + layout)
+#         data/_global/edges.json      (union edge list for layout + color; the frontend
+#                                       reads the slim one, below)
 
 rule build_graph:
     input:
@@ -57,3 +58,31 @@ rule build_graph:
             json.dumps(edges, indent=2, ensure_ascii=False),
             encoding="utf-8",
         )
+
+
+# Stage 11 — the same edges, slimmed down for the frontend (ADR 018).
+# Input:  data/_global/edges.json
+# Output: data/_global/edges-slim.json  (explicit edges only, no null fields, one line)
+# A rule and a module of its own: a change here must not re-run the layout.
+
+rule slim_edges:
+    input:
+        edges=f"{DATA}/_global/edges.json",
+        code=code("slim_edges"),
+    output:
+        slim=f"{DATA}/_global/edges-slim.json",
+    run:
+        import json
+        import logging
+        import sys
+        from pathlib import Path
+
+        sys.path.insert(0, str(Path(workflow.snakefile).parent))
+        from src.slim_edges import slim_edges_json
+
+        _log = logging.getLogger("stage11")
+
+        edges = json.loads(Path(input.edges).read_text(encoding="utf-8"))
+        slim = Path(output.slim)
+        slim.write_text(slim_edges_json(edges), encoding="utf-8")
+        _log.info("Slim edge file: %d bytes", slim.stat().st_size)
