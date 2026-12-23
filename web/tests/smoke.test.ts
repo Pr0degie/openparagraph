@@ -94,6 +94,17 @@ test('the cloud loads and every control works without an error', async () => {
   await page.click('#tune .actions button') // "Zurücksetzen"
   await page.click('#tuneBtn')
 
+  // a title that has a line break in the source is found by a query typed with a space there
+  const acrossBreak = await page.evaluate(async () => {
+    const nodes: { title: string | null }[] = await (await fetch('/data/de-bund/nodes.json')).json()
+    const found = nodes.map((node) => /(\S+)\s*\n\s*(\S+)/.exec(node.title ?? '')).find(Boolean)
+    return found ? `${found[1]} ${found[2]}` : null
+  })
+  if (acrossBreak) {
+    await page.fill('#q', acrossBreak)
+    expect(await page.locator('#hits button').count()).toBeGreaterThan(0)
+  }
+
   // search → select → the card shows; a right click lets go again
   await page.fill('#q', 'ge')
   await page.click('#hits button')

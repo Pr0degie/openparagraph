@@ -249,19 +249,23 @@ async function main(): Promise<void> {
   // ── search: abbreviation first, then title ─────────────────────────────────
   const input = el<HTMLInputElement>('q')
   const hits = el('hits')
+  // A quarter of the titles carry a line break from the source XML; a query
+  // typed with a space there must still find them.
+  const oneLine = (text: string) => text.toLowerCase().replace(/\s+/g, ' ')
+  const titles = cloud.spores.map((spore) => oneLine(spore.node.title ?? ''))
   input.addEventListener('input', () => {
     hits.textContent = ''
-    const query = input.value.trim().toLowerCase()
+    const query = oneLine(input.value.trim())
     if (query.length < 2) return
     const prefix: number[] = []
     const inside: number[] = []
     const inTitle: number[] = []
-    cloud.spores.forEach((spore, i) => {
+    cloud.spores.forEach((_, i) => {
       const abbr = cloud.name(i).toLowerCase()
       const at = abbr.indexOf(query)
       if (at === 0) prefix.push(i)
       else if (at > 0) inside.push(i)
-      else if ((spore.node.title ?? '').toLowerCase().includes(query)) inTitle.push(i)
+      else if (titles[i].includes(query)) inTitle.push(i)
     })
     const byCitations = (a: number, b: number) => cloud.spores[b].citedBy.length - cloud.spores[a].citedBy.length
     for (const i of [...prefix.sort(byCitations), ...inside.sort(byCitations), ...inTitle.sort(byCitations)].slice(0, MAX_HITS)) {
