@@ -16,7 +16,7 @@ Legend: 🐍 pipeline · 🎨 frontend · 🚀 ops
 - **Stufe 0 — Foundation & spikes:** scaffold, CI; data shape (ADR 001), FNA from
   the BMJ PDF (ADR 002), reference extraction (later replaced, ADR 011).
 - **Stufe 1 — Pipeline backbone:** every law a node, every reference an edge
-  (stages 01–08, 11, 17).
+  (stages 01–02, 04–08, 11; 03 and 17 are still stubs).
 - **Stufe 2 — Layout & color:** embeddings, orphan neighbours, FA2 + depth
   layout, 9 FNA colours with neighbour blending (stages 09–13).
 - **Stufe 3/4 — Frontend & interaction:** the spore cloud (ADR 012) with fly-in,

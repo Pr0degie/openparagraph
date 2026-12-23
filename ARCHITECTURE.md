@@ -312,7 +312,7 @@ references read as fine mist rather than spaghetti, subtle node glow.
 05 parse_fna_pdf       read the BMJ FNA PDF → entries (its own rule: the PDF changes once a
                        year and is not parsed again on every run, ADR 013)
    scrape_fna          join the entries to the laws by title/abbreviation → code→law mapping
-06 classify            attach FNA code + meta_cluster to each law
+06 classify            attach FNA code + main group to each law (meta_cluster follows in stage 13)
 07 extract_refs        match known law names + abbreviations in each law's text
                        (src/ref_matcher.py, ADR 011) → one record per source → target pair
 08 resolve_refs        slugs → node ids → edges_structural.json + reference-resolver.json
@@ -350,7 +350,10 @@ Planned for Stufe 7 (`ROADMAP.md`); so far only the refresh workflow exists.
   overkill since gii-toc changes infrequently). It runs the pipeline and commits
   the regenerated `/data`, which is meant to trigger the frontend redeploy. Not
   verified since the pipeline changed in December 2026, and nothing checks the
-  data before the commit (stage 17 is a stub).
+  data before the commit (stage 17 is a stub). Switched off at present: GitHub
+  disabled the workflow on 2026-09-14 after 14 of its 16 runs had failed
+  (`docs/audit-2026-12-23-branch.md`, B-01); the data in the repo comes from
+  local runs.
 - **Pull requests:** no checks run yet. Planned: lint, type-check and tests on a
   small sample corpus, never the full build.
 - **Cost:** 0 €/month for a public repo.
@@ -366,7 +369,7 @@ Planned for Stufe 7 (`ROADMAP.md`); so far only the refresh workflow exists.
 | FNA only as PDF | Stufe 0 | **Resolved (ADR 002):** BMJ PDF parse (~54% coverage, improvable); buzer enrichment possible but not built (anti-bot risk); orphans → embedding rule |
 | No pre-2021 version diffs | Later (time axis) | Document honestly; macro time slider still works via `ausfertigung-datum` |
 | GH Actions 6h job limit | Landesrecht | Incremental pipeline (process only changed laws) |
-| Initial payload size | Landesrecht / EU | Chunked storage + lazy-load full text on click; Three.js bundle ~1 MB (ADR 009) |
+| Initial payload size | Landesrecht / EU | Chunked storage + lazy-load full text on click; page bundle ~560 kB, the organic looks fetched on first use (ADR 017) |
 | Three.js performance ceiling | EU (>100k nodes) | Points + one quad mesh are two draw calls, so rendering scales; label and picking loops are O(n) on the CPU and would need an index |
 | Node occlusion in 3D | now | Additive glow instead of solid spheres, search + fly-to, selection dims everything else (ADR 012) |
 | 3D relaxation is O(n²) per tick | Landesrecht | About 20 s at ~6k laws (blocked matrix products on up to 8 threads, ADR 012); needs Barnes-Hut or a GPU pass beyond ~30k |
