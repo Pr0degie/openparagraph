@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import { createReadStream, statSync } from 'fs'
-import { join, resolve, dirname } from 'path'
+import { join, resolve, dirname, sep } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -24,6 +24,9 @@ export default defineConfig({
           if (!url.startsWith('/data/')) return next()
           const rel = url.slice('/data'.length).split('?')[0]
           const filePath = join(pipelineData, rel)
+          // The URL arrives raw: "/data/../../x" would otherwise leave ../data
+          // and serve any file this process can read.
+          if (!filePath.startsWith(pipelineData + sep)) return next()
           try {
             if (statSync(filePath).isFile()) {
               res.setHeader('Content-Type', 'application/json')
