@@ -387,3 +387,11 @@ Tobi decided these findings on 2026-12-23. A finding listed here is ready to be 
 | T-15 | The repo is opened neither from WSL nor in the dev container; remove the polling. |
 | T-19 | Yes: the pipeline writes a slim edge file for the frontend next to the full one. |
 | T-20 | Not used by hand any more; remove `matplotlib`. |
+
+## Decisions after the home round (2026-12-23, evening)
+
+The round on Tobi's machine closed most of this file and raised new questions. Tobi answered them the same evening. "To do" means decided and not yet implemented.
+
+| Topic | Decision | State |
+|---|---|---|
+| The recomputed `/data` (after B-13 and T-08) | Look at the new map in the browser first, then commit or discard. Nothing is committed unseen. | Open, with Tobi. Needs `pnpm install`, which works from 2026-12-24 04:28. |
