@@ -9,7 +9,7 @@ import requests
 
 log = logging.getLogger(__name__)
 
-HEADERS = {"User-Agent": "openparagraph/1.0 (research; github.com/openparagraph)"}
+HEADERS = {"User-Agent": "openparagraph/1.0 (research; github.com/Pr0degie/openparagraph)"}
 TIMEOUT = 60
 
 
