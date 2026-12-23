@@ -77,8 +77,9 @@ Acquisition **resolved by Spike B** (see ADR 002):
 ```
                       ┌─────────────────────────────────────────┐
                       │  GitHub Actions (scheduled, weekly)       │
+                      │  SWITCHED OFF at present (§10)            │
                       └──────────────────┬────────────────────────┘
-                                         │ runs
+                                         │ runs (today: started by hand, locally)
                       ┌──────────────────▼────────────────────────┐
                       │  Snakemake pipeline (Python)                │
                       │                                             │
@@ -116,7 +117,7 @@ not read yet — it is the source for the later version history (§2.1).
 | Build tool | **Vite** + TypeScript | Fast HMR, static output |
 | Frontend smoke test | **vitest** + **playwright-core** (dev only) | Drives an installed Chrome/Edge; `playwright-core` downloads no browser. A real browser is the only thing that compiles the shaders |
 | Hosting | *(planned)* **Vercel** (or Netlify / GH Pages) | Not set up yet (§10). Free static hosting, auto-rebuild on data commit |
-| CI / cron | **GitHub Actions** | Free for public repos. Built: the weekly data refresh. Not built: checks on pull requests (§10) |
+| CI / cron | **GitHub Actions** | Free for public repos. Built: the weekly data refresh, switched off at present (§10). Not built: checks on pull requests (§10) |
 
 ### Deferred / scale-out choices (do NOT adopt yet)
 - **GPU layout** (`cuGraph` ForceAtlas2 or Datashader `forceatlas2_layout`) — only when node count crosses ~100k (EU law). Note: a local RTX 4070 can run cuGraph for one-off layout precompute if CPU FA2 ever feels slow.

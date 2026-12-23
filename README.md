@@ -35,7 +35,8 @@ XML from gesetze-im-internet.de, finds cross-references by matching the names of
 classifies laws by their Fundstellennachweis A (FNA) domain, computes a
 ForceAtlas2 layout, and emits static JSON. A Vite + TypeScript + Three.js
 frontend renders it as a 3D spore cloud. No server, no database — just static
-files refreshed by a scheduled GitHub Action.
+files. A scheduled GitHub Action to refresh them weekly exists but is switched
+off at present; the data comes from local pipeline runs.
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design.
 
@@ -46,7 +47,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design.
 | Pipeline | Python 3.12, Snakemake, lxml, sentence-transformers, fa2_modified |
 | References | own dictionary matcher (`pipeline/src/ref_matcher.py`) |
 | Frontend | TypeScript, Vite, Three.js (custom point shaders) |
-| Hosting | Static (Vercel / Netlify / GH Pages) + GitHub Actions cron |
+| Hosting | Static (Vercel / Netlify / GH Pages) + GitHub Actions cron (switched off at present) |
 
 ## Data sources
 
