@@ -6,7 +6,7 @@
 # Stages communicate only through files. Edit one stage -> only its downstream re-runs.
 #
 # The stages live in rules/NN_*.smk (ARCHITECTURE.md §9). Still stubs, all in
-# this file: the body of `bundle`, `clone_history` (03) and `validate` (17).
+# this file: the body of `bundle` and `validate` (17).
 
 configfile: "config.yaml"
 
@@ -58,16 +58,10 @@ rule bundle:
         pass
 
 # ---------------------------------------------------------------------------
-# 03  Version history (git, ~April 2021 onward)
-# ---------------------------------------------------------------------------
-rule clone_history:
-    output: directory("build/gesetze_history")
-    shell: "echo 'TODO: shallow clone https://github.com/kmein/gesetze' && mkdir -p {output}"
-
-# ---------------------------------------------------------------------------
 # 14  Law texts  →  rules/14_render_texts.smk
-#     (current text only; versions and patches from build/gesetze_history are
-#     a later add-on, see ROADMAP "Later", and will be a rule of their own)
+#     (current text only; versions and patches from the git history of
+#     kmein/gesetze are a later add-on, see ROADMAP "Later", and will be rules
+#     of their own; number 03 is kept free for fetching that history)
 # 15  Search index  →  rules/15_search_index.smk
 # ---------------------------------------------------------------------------
 

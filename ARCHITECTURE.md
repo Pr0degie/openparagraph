@@ -316,7 +316,7 @@ references read as fine mist rather than spaghetti, subtle node glow.
                        {slug → {jurabk, amtabk, langue, kurzue, ausfertigung_datum}}
                        (its own rule: a re-run of the download always fetches
                        everything again, a parser change must not cost that)
-03 clone_history       stub: shallow-clone kmein/gesetze for the later version history (nothing reads it yet)
+03 (free)              kept for the later version history from kmein/gesetze (§2.1); no rule yet
 04 parse_laws          XML → structured Law objects (lxml): provisions and division headings
 05 parse_fna_pdf       read the BMJ FNA PDF → entries (its own rule: the PDF changes once a
                        year and is not parsed again on every run, ADR 013)
