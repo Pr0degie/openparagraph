@@ -3,7 +3,7 @@
 # Output: build/laws_parsed/ ({slug}.json + {slug}.html per law)
 #
 # Not resumable: Snakemake empties a directory() output before the rule runs,
-# so a re-run parses every law again and the skip below never fires.
+# so a re-run parses every law again.
 
 rule parse_laws:
     input:
@@ -34,9 +34,6 @@ rule parse_laws:
             slug = xml_path.stem
             json_out = out_dir / f"{slug}.json"
             html_out = out_dir / f"{slug}.html"
-            if json_out.exists() and html_out.exists():
-                return
-
             xml_bytes = xml_path.read_bytes()
             law = parse_law(xml_bytes, source=slug)
 
