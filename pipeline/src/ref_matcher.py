@@ -26,6 +26,8 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from .graph_builder import node_id
+
 # ── tokens and stems ──────────────────────────────────────────────────────────
 
 _TOKEN_RE = re.compile(r"[A-Za-zÄÖÜäöüß]+|\d+")
@@ -427,8 +429,7 @@ def build_edges_and_resolver(
               at two different laws is left out — no link beats a wrong link.
     """
     def _node_id(slug: str) -> str:
-        jurabk = (slug_table.get(slug) or {}).get("jurabk") or slug
-        return f"{jurisdiction}/{jurabk.strip()}"
+        return node_id((slug_table.get(slug) or {}).get("jurabk"), slug, jurisdiction)
 
     edges: list[dict] = []
     seen: set[tuple[str, str]] = set()
