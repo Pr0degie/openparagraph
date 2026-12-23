@@ -86,7 +86,7 @@ Acquisition **resolved by Spike B** (see ADR 002):
    gii-toc.xml  ─────▶│  download → parse → classify(FNA)           │
    BMJ FNA PDF  ─────▶│  → extract-refs → embed → neighbors         │
                       │  → build-graph → layout(FA2) → color        │
-                      │  → texts → search-index → validate → bundle  │
+                      │  → texts → search-index → validate → bundle │
                       └──────────────────┬────────────────────────┘
                                          │ writes /data/**.json + commits
                       ┌──────────────────▼────────────────────────┐

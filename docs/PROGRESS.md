@@ -16,10 +16,8 @@ Fenster neben dem Gesetz (`data/de-bund/laws/`, 198 MB). Kein Gesetz ist grau
 Kugel, Myzel, Mikroskop, Gewebe — die drei neuen in `web/src/looks/`, erst
 beim Auswählen geladen.
 
-- Branch `feat/spore-cloud`, alles committet und gepusht; lässt sich ohne
-  Konflikt mit `main` zusammenführen (`git merge-tree`, 23.12.).
-- Grün am 23.12.: `pnpm build`, `pnpm lint`, `pnpm test` (schaltet jeden Look
-  einmal ein), pytest 313, `ruff check .`.
+- Branch `feat/spore-cloud`, alles committet und gepusht. Grün am 23.12.:
+  `pnpm build`, `pnpm lint`, `pnpm test` 9, pytest 345, `ruff check .`.
 - Voller Pipeline-Lauf rund 5:35 min, reproduzierbar je Plattform (ADR 013/014).
 - Von Tobi abgenommen: die Wolke am Desktop (09.12.), die Farben am
   Vergleichsblatt (12.12.), die Richtung der drei Looks an den Entwürfen
@@ -33,14 +31,12 @@ Starten:
   die Netzwerk-Adresse, die Vite ausgibt), `pnpm test` nach Shader-Änderungen.
 
 ## Last session
-2026-12-23. **Audit des Branches und danach die offenen Befunde**:
-`docs/audit-2026-12-23-branch.md` (Stelle, Status und Fragen je Befund).
-- Runde 2: geänderte Werte in `config.yaml` lösen jetzt den Neulauf der
-  passenden Stufen aus (B-04, außer der TOC-Adresse: B-14); Gebiet und
-  Knoten-ID haben je eine Quelle; toter Code und `tqdm` raus; `tsc` prüft auch
-  den Smoke-Test.
-- Folge: der nächste `snakemake bundle` rechnet einmal ab Stufe 04 neu, ohne
-  Download. Mit den echten Daten ist das noch nicht gelaufen.
+2026-12-23. **Tobis Entscheidungen aus dem Audit umgesetzt**, je Befund mit
+Commit in `docs/audit-2026-12-23-branch.md`, Runde 3 (neu: ADR 018 und 019).
+- **Vor dem nächsten `snakemake bundle`:** wegen des neuen User-Agents lädt er
+  alle Gesetze neu. Ohne Download, in `/pipeline`: erst
+  `uv run snakemake --touch --cores 1 build/toc.json build/laws_xml`, dann
+  `bundle` (rechnet ab Stufe 04 neu). Mit den echten Quellen ungelaufen.
 
 ## Next concrete step
 0. **Tobi schaut sich die drei Looks in der echten Seite an** (`pnpm dev`,
@@ -57,10 +53,10 @@ Starten:
 2. Handy: Tobi schaut selbst — flüssig? Infokarte, Textblatt, breite Tabellen?
 3. Klickbare Verweise im Gesetzestext, der letzte Baustein von Stufe 5. Die
    Kanten sind bisher Gesetz → Gesetz ohne §-Nummer.
-4. Danach Stufe 6 (lokale Physik), dann Stufe 7 (live).
-5. **Aus dem Audit, braucht Tobis Wort:** FA2 liest die Kantengewichte nicht
-   (B-02); die wöchentliche Aktualisierung ist seit 14.09. aus (B-01); LICENSE
-   fehlt (D-04); B-12. Alle weiteren Fragen: Status `needs Tobi` im Audit.
+4. Danach Stufe 6 (lokale Physik), dann Stufe 7 (live; die wöchentliche
+   Aktualisierung ist seit 14.09. aus, was sie braucht: B-01).
+5. **Auf Tobis Rechner** (PyTorch-Index hier nicht erreichbar), in `/pipeline`:
+   `uv remove --group dev matplotlib` (T-20), `uv lock --upgrade` (B-07), pytest.
 
 Nicht von mir aus ansprechen: den Merge nach `main` samt PR #1 (nur auf Tobis
 Wort) und die Lieblingswerte der Regler (kommen irgendwann über „Werte
