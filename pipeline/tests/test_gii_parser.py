@@ -127,3 +127,42 @@ def test_kurzue_is_parsed_when_present():
 def test_kurzue_is_none_when_absent():
     xml = b"<dokument><norm><metadaten><jurabk>X</jurabk><langue>Y</langue></metadaten></norm></dokument>"
     assert parse_law(xml, source="x").kurzue is None
+
+
+def _law_with_title(langue: str):
+    xml = f"<dokument><norm><metadaten><jurabk>X</jurabk>{langue}</metadaten></norm></dokument>"
+    return parse_law(xml.encode("utf-8"), source="x")
+
+
+def test_title_keeps_the_text_after_a_line_break_element():
+    # Münz100EuroBek 2007, as published
+    law = _law_with_title(
+        "<langue>Bekanntmachung<BR/> über die Ausprägung von deutschen Euro-Gedenkmünzen im "
+        "Nennwert von 100 Euro (Goldmünze &quot;UNESCO Welterbe — Hansestadt Lübeck&quot;)</langue>"
+    )
+    assert law.langue == (
+        "Bekanntmachung über die Ausprägung von deutschen Euro-Gedenkmünzen im "
+        'Nennwert von 100 Euro (Goldmünze "UNESCO Welterbe — Hansestadt Lübeck")'
+    )
+
+
+def test_title_collapses_the_line_breaks_of_the_source():
+    law = _law_with_title("<langue>Gesetz über die\n      Ausprägung einer\n Goldmünze </langue>")
+    assert law.langue == "Gesetz über die Ausprägung einer Goldmünze"
+
+
+def test_title_leaves_out_footnote_marks_and_the_comma_between_them():
+    # ElektroStoffV, as published
+    law = _law_with_title(
+        "<langue>Verordnung zur Beschränkung der Verwendung gefährlicher Stoffe in Elektro- und "
+        'Elektronikgeräten<FnR ID="F780609_01_BJNR111100013"/><SUP>,</SUP>'
+        '<FnR ID="F780609_02_BJNR111100013"/></langue>'
+    )
+    assert law.langue == (
+        "Verordnung zur Beschränkung der Verwendung gefährlicher Stoffe in Elektro- und "
+        "Elektronikgeräten"
+    )
+
+
+def test_title_without_any_text_is_none():
+    assert _law_with_title("<langue> \n </langue>").langue is None

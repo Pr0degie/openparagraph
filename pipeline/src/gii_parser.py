@@ -78,6 +78,28 @@ def _text(el: Optional[etree._Element], xpath: str) -> Optional[str]:
     return found.text if found is not None else None
 
 
+def _title(el: Optional[etree._Element], xpath: str) -> Optional[str]:
+    """A title on one line, complete across child elements.
+
+    About a quarter of the titles are wrapped in the source. Some hold a <BR/>
+    in the middle, and many end in footnote marks: <FnR/>, which has no text,
+    with a raised comma between two of them.
+    """
+    found = el.find(xpath) if el is not None else None
+    if found is None:
+        return None
+    parts = [found.text or ""]
+    for child in found:
+        if child.tag == "BR":
+            parts.append(" ")
+        else:
+            inner = "".join(child.itertext())
+            separator = child.tag == "SUP" and inner.strip() == ","
+            parts.append("" if separator else inner)
+        parts.append(child.tail or "")
+    return " ".join("".join(parts).split()) or None
+
+
 def _inner_xml(el: Optional[etree._Element]) -> Optional[str]:
     """Serialize inner XML of an element as a string."""
     if el is None:
@@ -155,8 +177,8 @@ def parse_law(xml_bytes: bytes, source: str = "") -> Law:
 
     jurabk = _text(header_meta, "jurabk")
     amtabk = _text(header_meta, "amtabk")
-    langue = _text(header_meta, "langue")
-    kurzue = _text(header_meta, "kurzue")
+    langue = _title(header_meta, "langue")
+    kurzue = _title(header_meta, "kurzue")
 
     # ausfertigung-datum: the element text is the date; attribute "manuell" is metadata
     datum_el = header_meta.find("ausfertigung-datum") if header_meta is not None else None
