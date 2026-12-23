@@ -213,7 +213,7 @@ The nine FNA main groups define nine base hues. Everything else derives from the
 1. **FNA-unambiguous** → pure main-group hue.
 2. **FNA-bridging** (a law whose references span multiple main groups) →
    weighted HSL blend, proportional to reference counts per group.
-3. **No FNA code** (2,852 laws, mostly regulations and notices) → blend of the
+3. **No FNA code** (2,703 laws with FNA 2025, mostly regulations and notices) → blend of the
    main-group hues its evidence points to, by share (ADR 016). Half of the
    evidence is its **citations** (the coded laws it names; much-cited laws like
    the GG count less), half its **text** (its K=5 most similar *coded* laws).

@@ -6,7 +6,7 @@ jurisdiction: "de-bund"
 sources:
   gii_toc: "https://www.gesetze-im-internet.de/gii-toc.xml"
   law_page: "https://www.gesetze-im-internet.de/{slug}/"   # official page of one law; the reader links to it
-  fna_pdf_year: 2023   # update annually; URL pattern: recht.bund.de/.../FNA_{year}.pdf
+  fna_pdf_year: 2025   # update annually; URL pattern: recht.bund.de/.../FNA_{year}.pdf
 
 embeddings:
   model: "distiluse-base-multilingual-cased-v2"
@@ -75,11 +75,11 @@ layout:
     spacing: 1.0               # share of a light's drawn diameter kept free
 
 # Stage 17 (ADR 019). Derived from the data of 2026-12: 6,153 laws, 24,694
-# references, 2,852 laws without an FNA code. When a run fails here although the
+# references, 2,703 laws without an FNA code (FNA 2025). When a run fails here although the
 # data is right (the corpus grew, say), move the limit and note the new count.
 validation:
   min_nodes: 5500          # 6,153 less about 10 %: a download that lost more than ~650 laws fails
   max_nodes: 6800          # 6,153 plus about 10 %: more means laws counted twice or a new kind of entry in the TOC
   min_references: 21000    # 24,694 less about 15 %: wider than the laws, a matcher change moves this number more
   max_references: 28500    # 24,694 plus about 15 %
-  max_no_code_ratio: 0.50  # today 2,852 / 6,153 = 46.4 %; 50 % leaves room for ~225 more laws without a code. More: FNA source is broken
+  max_no_code_ratio: 0.50  # today 2,703 / 6,153 = 43.9 %; 50 % leaves room for ~370 more laws without a code. More: FNA source is broken

@@ -80,3 +80,20 @@ is best-effort enrichment only.**
   the PDF front matter.
 - The 2 852 laws without a code take the embedding rule (ARCHITECTURE §6), as
   decided.
+
+## Addendum 2026-12-23 — FNA 2025
+
+- `fna_pdf_year` goes from 2023 to 2025 (audit T-08). Coverage rises from
+  3 301 to **3 450 of 6 153 (56.1 %)**: 149 laws get a code, none loses one, 21
+  get a different code (mostly recast laws that had matched their predecessor's
+  entry), none changes its main group.
+- The newer edition broke two assumptions of the parser. It opens with an
+  overview of the subject areas under codes that laws also have ("611-1
+  Einkommensteuer"), and the first entry per code won — EStG and other tax laws
+  would have lost theirs. Now the first entry with a citation wins. And the running header
+  and the page number were read into titles that run over a page or column
+  break; the crop now leaves both out. With the 2023 edition the two changes
+  alone give 13 more laws a code.
+- 2 703 laws remain without a code. The fuzzy matching is still not built.
+- Check this comparison at every new edition: laws that lose a code point to a
+  changed layout, not to repealed laws.

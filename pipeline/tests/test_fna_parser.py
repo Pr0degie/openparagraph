@@ -1,11 +1,29 @@
 
 from src.fna_parser import (
     build_join_maps,
+    entries_from_text,
     join_fna,
     norm_abbr,
     norm_title,
     pdf_abbr,
 )
+
+
+# ── entries_from_text ─────────────────────────────────────────────────────────
+
+def test_an_entry_with_a_citation_beats_the_overview_line_before_it():
+    # FNA 2025 opens with an overview of the subject areas under the same codes
+    text = (
+        "611-1 Einkommensteuer\n611-5 Gewerbesteuer\n"
+        "611-1 Einkommensteuergesetz (EStG 1961)\n+ vom 16. 10. 1934 I 1005\n"
+    )
+    entries = entries_from_text(text)
+    assert entries["611-1"].startswith("Einkommensteuergesetz (EStG 1961)")
+    assert entries["611-5"] == "Gewerbesteuer"   # nothing better: kept
+
+def test_the_first_entry_with_a_citation_wins():
+    text = "400-2 Bürgerliches Gesetzbuch (BGB)\nvom 18. 8. 1896\n400-2 Anderes\nvom 1. 1. 1900\n"
+    assert entries_from_text(text)["400-2"] == "Bürgerliches Gesetzbuch (BGB)"
 
 
 # ── norm_title ────────────────────────────────────────────────────────────────

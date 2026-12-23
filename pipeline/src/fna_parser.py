@@ -39,6 +39,12 @@ CODE_RE = re.compile(
 # to avoid truncating treaty titles that contain spelled-out months.
 CITE_RE = re.compile(r"vom\s*\d{1,2}\.\s*\d{1,2}\.\s*\d{4}")
 
+# What the columns occupy of a page (A4, 842 points high), in points from the top.
+# Above stands the running header (at about 45), below the page number (at about
+# 784). Read along, both end up inside every title that runs over a page or
+# column break, and that title then matches no law.
+_BODY_TOP, _BODY_BOTTOM = 55, 778
+
 
 # ── normalization ─────────────────────────────────────────────────────────────
 
@@ -101,10 +107,30 @@ def _column_text(page) -> str:
     pdfplumber's default extract_text() interleaves the two columns.
     Cropping each half and concatenating linearises them correctly.
     """
-    w, h = page.width, page.height
-    left  = page.crop((0, 0, w / 2, h)).extract_text() or ""
-    right = page.crop((w / 2, 0, w, h)).extract_text() or ""
+    w = page.width
+    left  = page.crop((0, _BODY_TOP, w / 2, _BODY_BOTTOM)).extract_text() or ""
+    right = page.crop((w / 2, _BODY_TOP, w, _BODY_BOTTOM)).extract_text() or ""
     return left + "\n" + right
+
+
+def entries_from_text(full: str) -> dict[str, str]:
+    """Return {fna_code: title_block} from the linearised text of the PDF.
+
+    A code can stand there twice: the overview of the subject areas at the front
+    uses some of the same codes as the laws ("611-1 Einkommensteuer"). Only a law
+    has a citation, so the first entry with one wins, else the first at all.
+    """
+    entries: dict[str, str] = {}
+    cited: set[str] = set()
+    for m in CODE_RE.finditer(full):
+        code, block = m.group(1), m.group(2)
+        cite = CITE_RE.search(block)
+        if code in entries and (cite is None or code in cited):
+            continue
+        entries[code] = (block[: cite.start()] if cite else block[:140]).strip()
+        if cite:
+            cited.add(code)
+    return entries
 
 
 def extract_entries_from_pdf(pdf_path: Path) -> dict[str, str]:
@@ -122,14 +148,7 @@ def extract_entries_from_pdf(pdf_path: Path) -> dict[str, str]:
             parts.append(_column_text(page))
             if i % 200 == 0:
                 log.info("  page %d / %d", i, len(pdf.pages))
-    full = "\n".join(parts)
-
-    entries: dict[str, str] = {}
-    for m in CODE_RE.finditer(full):
-        code, block = m.group(1), m.group(2)
-        cite = CITE_RE.search(block)
-        title_block = block[: cite.start()] if cite else block[:140]
-        entries.setdefault(code, title_block.strip())   # first occurrence wins
+    entries = entries_from_text("\n".join(parts))
     log.info("Extracted %d FNA-coded entries", len(entries))
     return entries
 
