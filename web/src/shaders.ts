@@ -85,7 +85,7 @@ void main() {
 export const POINT_FRAGMENT = /* glsl */ `
 uniform float uGlow;
 uniform float uHalo;
-uniform float uBall;   // 0 = glowing light, 1 = solid ball (setStyle in cloud.ts)
+uniform float uBall;   // 0 = glowing light, 1 = solid ball (setBall in looks/classic.ts)
 varying vec3 vColor;
 varying float vLight;
 
