@@ -352,9 +352,11 @@ the expensive download/parse/embed/layout work.
 Planned for Stufe 7 (`ROADMAP.md`); so far only the refresh workflow exists.
 
 - **Frontend:** static bundle, to be deployed on push to `main` (Vercel
-  auto-build). No host is set up yet, and `vite build` copies only `web/public`
-  into `dist` — how `/data` (with the law texts ~6,000 files, ~200 MB) reaches
-  the host is open (ADR 015).
+  auto-build). No host is set up yet. `pnpm build` copies `/data` into
+  `dist/data` (with the law texts ~6,000 files, ~200 MB; `copyData` in
+  `web/vite.config.ts`), so `dist` is the complete site; it is never committed.
+  The 20-law fixture in `web/public/data` never ships: the copy replaces it, and
+  without pipeline data the build fails.
 - **Data refresh:** `.github/workflows/data-refresh.yml`, weekly (daily is
   overkill since gii-toc changes infrequently). It runs the pipeline and commits
   the regenerated `/data`, which is meant to trigger the frontend redeploy. Not

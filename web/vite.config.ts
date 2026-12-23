@@ -1,18 +1,41 @@
-import { defineConfig } from 'vite'
-import { createReadStream, statSync } from 'fs'
-import { join, resolve, dirname, sep } from 'path'
+import { defineConfig, type ResolvedConfig } from 'vite'
+import { cpSync, createReadStream, readdirSync, rmSync, statSync } from 'fs'
+import { basename, join, resolve, dirname, sep } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const pipelineData = resolve(__dirname, '../data')
 
+/**
+ * Puts the pipeline's output at `to`, replacing whatever is there: the build
+ * has already copied the 20-law fixture from public/data to that place, and a
+ * fixture file left next to real ones would belong to a different graph.
+ * Dotfiles are markers of git and Snakemake, not data.
+ */
+export function copyData(from: string, to: string): void {
+  const hasNodes = readdirSync(from, { withFileTypes: true }).some(
+    (entry) => entry.isDirectory() && statSync(join(from, entry.name, 'nodes.json'), { throwIfNoEntry: false })?.isFile(),
+  )
+  if (!hasNodes) throw new Error(`no pipeline data in ${from}: the build would ship the fixture. Run the pipeline first.`)
+  rmSync(to, { recursive: true, force: true })
+  cpSync(from, to, { recursive: true, filter: (path) => path === from || !basename(path).startsWith('.') })
+}
+
+let resolved: ResolvedConfig
+
 export default defineConfig({
   server: { host: '0.0.0.0' },
   plugins: [
     {
-      // Serve ../data/* at /data/* in dev so both sample fixtures and real
-      // pipeline output are accessible without copying files.
+      // ../data/* is served at /data/*: in dev by reading it in place, in a
+      // build by copying it into dist (about 6,000 files, 200 MB).
       name: 'pipeline-data',
+      configResolved(config) {
+        resolved = config
+      },
+      writeBundle() {
+        copyData(pipelineData, resolve(resolved.root, resolved.build.outDir, 'data'))
+      },
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const url = req.url ?? ''

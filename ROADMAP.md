@@ -69,7 +69,8 @@ mid-range phone keeps a steady frame rate.
 instructions.**
 
 - 🚀 Merge `feat/spore-cloud` → `main` (only on Tobi's word); set up the host
-  (Vercel) and decide how `/data` gets there — `vite build` does not copy it.
+  (Vercel). `pnpm build` puts `/data` into `dist`, so the host must build from a
+  checkout that holds it and take ~6,000 files, ~200 MB.
 - 🚀 Weekly data refresh (`.github/workflows/data-refresh.yml`): verify it still
   runs end to end on Linux after the Windows-era changes (GPU optional, law
   texts, runtime under the 6 h cap).

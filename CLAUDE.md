@@ -151,8 +151,9 @@ ARCHITECTURE.md in the same change.**
 - The `17_validate` stage is meant to be the integration gate (node/edge counts
   in range, no dangling resolver entries, schema valid). **It is still a stub**
   — nothing checks the generated data yet (ROADMAP, Stufe 7).
-- Frontend: keep it light — `pnpm build` (type-check), `pnpm lint`, and
-  `pnpm test`: one smoke test (`web/tests/smoke.test.ts`) that opens the page
+- Frontend: keep it light — `pnpm build` (type-check; copies `/data` into
+  `dist`), `pnpm lint`, and `pnpm test`: a few unit tests for data loading and
+  one smoke test (`web/tests/smoke.test.ts`) that opens the page
   in a real, already installed browser (Chrome or Edge), uses every control
   once and fails on any console error. Shader mistakes only show up there —
   type-check and build cannot see GLSL. Run it after touching `shaders.ts` or
