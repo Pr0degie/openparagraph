@@ -130,6 +130,15 @@ def parse_law(xml_bytes: bytes, source: str = "") -> Law:
                 ausfertigung_datum=None, langue=None,
                 parse_warnings=warnings,
             )
+        # The recovering parser does not raise on input with no element at all
+        # (plain text, a bare XML declaration): it returns None.
+        if root is None:
+            warnings.append(f"Unrecoverable XMLSyntaxError: {exc}")
+            return Law(
+                jurabk=None, amtabk=None,
+                ausfertigung_datum=None, langue=None,
+                parse_warnings=warnings,
+            )
 
     all_norms = root.findall(".//norm")
     if not all_norms:

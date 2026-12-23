@@ -99,6 +99,15 @@ class TestParseEmptyInput:
         assert law.jurabk is None
         assert law.parse_warnings  # must have at least one warning
 
+    def test_input_without_any_element(self):
+        # lxml's recovering parser returns None here instead of raising
+        for raw in (b"not xml at all", b"<?xml version='1.0'?>"):
+            law = parse_law(raw, source="no-element")
+            assert isinstance(law, Law)
+            assert law.jurabk is None
+            assert law.norm_count == 0
+            assert law.parse_warnings
+
     def test_no_norms(self):
         xml = b"<dokument></dokument>"
         law = parse_law(xml, source="no-norms")
