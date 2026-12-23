@@ -16,9 +16,11 @@ Fenster neben dem Gesetz (`data/de-bund/laws/`, 198 MB). Kein Gesetz ist grau
 Kugel, Myzel, Mikroskop, Gewebe — die drei neuen in `web/src/looks/`, erst
 beim Auswählen geladen.
 
-- Branch `feat/spore-cloud`, alles committet und gepusht. Grün am 23.12.:
-  `pnpm build`, `pnpm lint`, `pnpm test` 9, pytest 345, `ruff check .`.
-- Voller Pipeline-Lauf rund 5:35 min, reproduzierbar je Plattform (ADR 013/014).
+- Branch `feat/spore-cloud`, Code gepusht, **`/data` geändert und uncommittet**
+  (siehe unten). Grün am 23.12.: pytest 351, `ruff check .`. Web zuletzt grün
+  in Runde 3 des Audits, seither nicht prüfbar (siehe nächster Schritt).
+- Pipeline ab Stufe 04 mit GPU: rund 5 min, dazu der Download. Reproduzierbar je
+  Plattform (ADR 013/014).
 - Von Tobi abgenommen: die Wolke am Desktop (09.12.), die Farben am
   Vergleichsblatt (12.12.), die Richtung der drei Looks an den Entwürfen
   (12.12.: „sieht sehr interessant aus bau mal alles drei"). Offen: die drei
@@ -31,14 +33,17 @@ Starten:
   die Netzwerk-Adresse, die Vite ausgibt), `pnpm test` nach Shader-Änderungen.
 
 ## Last session
-2026-12-23. **Tobis Entscheidungen aus dem Audit umgesetzt**, je Befund mit
-Commit in `docs/audit-2026-12-23-branch.md`, Runde 3 (neu: ADR 018 und 019).
-- **Vor dem nächsten `snakemake bundle`:** wegen des neuen User-Agents lädt er
-  alle Gesetze neu. Ohne Download, in `/pipeline`: erst
-  `uv run snakemake --touch --cores 1 build/toc.json build/laws_xml`, dann
-  `bundle` (rechnet ab Stufe 04 neu). Mit den echten Quellen ungelaufen.
+2026-12-23. **Rest des Audits auf Tobis Rechner** (`docs/audit-2026-12-23-branch.md`,
+Runde 4): `matplotlib` raus, `uv.lock` erneuert, Titel vollständig (B-13),
+FNA-Ausgabe 2025 (T-08, ADR 002). Zwei volle Läufe ohne Download, `validate` grün.
 
 ## Next concrete step
+- **Tobi entscheidet über `/data`:** Der neue Stand hat 149 Gesetze mehr mit
+  Code und vollständige Titel, aber die Karte ist neu angeordnet. Ansehen
+  (`pnpm dev`), dann committen oder `git restore data`; `edges-slim.json` passt zu
+  beiden Ständen.
+- **Web prüfen:** pnpm nimmt das Lockfile erst ab 24.12., 04:28 Uhr (Mindestalter
+  von `magic-string`). Dann `pnpm install`, `build`, `lint`, `test`, danach B-15.
 0. **Tobi schaut sich die drei Looks in der echten Seite an** (`pnpm dev`,
    Auswahl oben neben 2D/2,5D/3D) und sagt, was bleibt, was Standard wird und
    was nachzubessern ist. Bekannte Schwächen: Mikroskop und Gewebe sind im
@@ -55,8 +60,6 @@ Commit in `docs/audit-2026-12-23-branch.md`, Runde 3 (neu: ADR 018 und 019).
    Kanten sind bisher Gesetz → Gesetz ohne §-Nummer.
 4. Danach Stufe 6 (lokale Physik), dann Stufe 7 (live; die wöchentliche
    Aktualisierung ist seit 14.09. aus, was sie braucht: B-01).
-5. **Auf Tobis Rechner** (PyTorch-Index hier nicht erreichbar), in `/pipeline`:
-   `uv remove --group dev matplotlib` (T-20), `uv lock --upgrade` (B-07), pytest.
 
 Nicht von mir aus ansprechen: den Merge nach `main` samt PR #1 (nur auf Tobis
 Wort) und die Lieblingswerte der Regler (kommen irgendwann über „Werte
@@ -67,14 +70,13 @@ kopieren", dann als Standard in `web/src/tuning.ts` eintragen).
   deutet sie um. Eigene Namen oder Regler je Look, falls die neuen bleiben.
 - Die Farbe eines Gesetzes ohne Code ist eine Schätzung (~4 von 5 richtig);
   die Karte nennt dort weiter kein Rechtsgebiet.
-- FNA-Abdeckung 53,6 % (ADR 002): 2.758 Gesetze fehlen in den Einträgen aus dem
-  PDF — ob der Parser sie verliert oder das PDF sie nicht hat, ist ungeprüft.
+- FNA-Abdeckung 56,1 % (ADR 002): 2.703 Gesetze ohne Code. Seitenzahl und
+  Kopfzeile im Titel sind behoben, der unscharfe Abgleich fehlt weiter.
 - Textfenster zeigt keine Abbildungen und PDF-Anlagen (stecken im `xml.zip`,
   Stufe 02 entpackt nur das XML); die GII-`<fussnoten>` liest der Parser nicht.
 - Mehrdeutige Namen: rund 125 Verweise fehlen weiter (ADR 011); Verweise auf
   eine alte Fassung landen bei der gleichnamigen Nachfolgerin.
-- Nicht gemessen: Layout unter Linux (CI) gegen Windows (ADR 013); voller Lauf
-  mit GPU-Embeddings am Stück (5:35 ist gerechnet).
+- Nicht gemessen: Layout unter Linux (CI) gegen Windows (ADR 013).
 - Kleinkram: bei gewähltem Gesetz zeigen zwei Läufe leicht verschiedene
   Namens-Labels (WebGL-Bild gleich, Ursache offen); Stufe 09 fragt bei jedem
   Lauf den Hugging-Face-Hub (`HF_HUB_OFFLINE=1`).
