@@ -1,15 +1,25 @@
 import type { GraphNode, GraphEdge, LawText, MetaTaxonomy } from './types'
 
+/**
+ * The body of a data file. Every failure names the file, which is how main.ts
+ * tells "no data" from "no WebGL" — also when a host answers a missing file
+ * with the page itself (status 200, HTML).
+ */
+async function parsed<T>(res: Response, file: string): Promise<T> {
+  if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`)
+  try {
+    return (await res.json()) as T
+  } catch {
+    throw new Error(`${file}: not JSON`)
+  }
+}
+
 export async function loadNodes(jurisdiction = 'de-bund'): Promise<GraphNode[]> {
-  const res = await fetch(`/data/${jurisdiction}/nodes.json`)
-  if (!res.ok) throw new Error(`nodes.json: HTTP ${res.status}`)
-  return res.json() as Promise<GraphNode[]>
+  return parsed(await fetch(`/data/${jurisdiction}/nodes.json`), 'nodes.json')
 }
 
 export async function loadEdges(): Promise<GraphEdge[]> {
-  const res = await fetch('/data/_global/edges.json')
-  if (!res.ok) throw new Error(`edges.json: HTTP ${res.status}`)
-  return res.json() as Promise<GraphEdge[]>
+  return parsed(await fetch('/data/_global/edges.json'), 'edges.json')
 }
 
 /**
