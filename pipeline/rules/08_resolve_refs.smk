@@ -15,6 +15,8 @@ rule resolve_refs:
     output:
         edges_struct="build/edges_structural.json",
         resolver=f"{DATA}/_global/reference-resolver.json",
+    params:
+        jurisdiction=config["jurisdiction"],
     run:
         import json
         import logging
@@ -30,7 +32,7 @@ rule resolve_refs:
         slug_table = json.loads(Path(input.slug_table).read_text(encoding="utf-8"))
 
         edges, resolver, stats = build_edges_and_resolver(
-            refs, slug_table, config["jurisdiction"]
+            refs, slug_table, params.jurisdiction
         )
         _log.info(
             "%d edges from %d mentions; %d citing laws, %d cited laws; %d resolver entries",

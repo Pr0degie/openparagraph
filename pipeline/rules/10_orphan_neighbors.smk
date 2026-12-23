@@ -10,6 +10,10 @@ rule orphan_neighbors:
         code=code("embedder", "orphan_neighbors", "graph_builder"),
     output:
         soft="build/edges_soft.json",
+    params:
+        k=config["orphan_neighbors"]["k"],
+        weight=config["orphan_neighbors"]["soft_edge_weight"],
+        jurisdiction=config["jurisdiction"],
     run:
         import json
         import logging
@@ -34,15 +38,12 @@ rule orphan_neighbors:
             len(o_idxs), len(slugs),
         )
 
-        k         = config["orphan_neighbors"]["k"]
-        weight    = config["orphan_neighbors"]["soft_edge_weight"]
-        jur       = config["jurisdiction"]
-
         soft_edges = compute_soft_edges(
-            slugs, emb, classified, o_idxs, k=k, weight=weight, jurisdiction=jur
+            slugs, emb, classified, o_idxs,
+            k=params.k, weight=params.weight, jurisdiction=params.jurisdiction,
         )
 
-        _log.info("Emitted %d soft edges (%d orphans × up to %d each)", len(soft_edges), len(o_idxs), k)
+        _log.info("Emitted %d soft edges (%d orphans × up to %d each)", len(soft_edges), len(o_idxs), params.k)
 
         Path(output.soft).write_text(
             json.dumps(soft_edges, indent=2, ensure_ascii=False),
@@ -66,6 +67,7 @@ rule text_votes:
         votes="build/text_votes.json",
     params:
         k=config["color"]["text_neighbors"],
+        jurisdiction=config["jurisdiction"],
     run:
         import json
         import logging
@@ -83,7 +85,7 @@ rule text_votes:
         emb = np.load(input.embeddings)
         slugs, _ = texts_for_embedding(classified)
 
-        votes = text_votes(slugs, emb, classified, k=params.k, jurisdiction=config["jurisdiction"])
+        votes = text_votes(slugs, emb, classified, k=params.k, jurisdiction=params.jurisdiction)
         _log.info("Text votes for %d laws without an FNA code (k=%d)", len(votes), params.k)
 
         Path(output.votes).write_text(

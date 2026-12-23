@@ -4,6 +4,9 @@ Snakemake does not look into imported modules. A rule that imports
 src/ref_matcher.py without declaring it stays "up to date" after the matcher
 changes, and the pipeline silently ships old output (this happened: after the
 `kurzue` fix, `snakemake bundle` said "Nothing to be done").
+
+The same goes for settings: Snakemake compares `params:`, not what a `run:`
+block reads from `config` on its own.
 """
 import re
 from pathlib import Path
@@ -45,3 +48,17 @@ def test_rule_declares_the_modules_it_imports(name, body):
     assert needed <= declared, f"{name}: add {sorted(needed - declared)} to code(...)"
     for module in declared:
         assert (PIPELINE / "src" / f"{module}.py").exists(), f"{name}: src/{module}.py does not exist"
+
+
+# download_toc still reads its URL inside the block: declaring it would make the
+# next run fetch the table of contents and with it every law again
+# (docs/audit-2026-12-23-branch.md, B-14).
+CONFIG_IN_RUN = {"download_toc"}
+
+
+@pytest.mark.parametrize("name, body", _rules(), ids=[name for name, _ in _rules()])
+def test_rule_declares_the_settings_it_reads(name, body):
+    run_block = body.partition("\n    run:")[2]
+    assert run_block, f"{name}: no run block — is the pattern still right?"
+    if name not in CONFIG_IN_RUN:
+        assert "config[" not in run_block, f"{name}: read config under params:, not in run:"

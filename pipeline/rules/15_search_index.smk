@@ -10,6 +10,8 @@ rule search_index:
         code=code("search_index", "graph_builder"),
     output:
         index=f"{DATA}/_global/search-index.json",
+    params:
+        jurisdiction=config["jurisdiction"],
     run:
         import json
         import logging
@@ -24,7 +26,7 @@ rule search_index:
         nodes = json.loads(Path(input.nodes).read_text(encoding="utf-8"))
         classified = json.loads(Path(input.classified).read_text(encoding="utf-8"))
 
-        docs = build_search_index(nodes, classified, config["jurisdiction"])
+        docs = build_search_index(nodes, classified, params.jurisdiction)
         _log.info("Search index: %d documents", len(docs))
 
         out = Path(output.index)

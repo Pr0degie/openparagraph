@@ -14,6 +14,10 @@ rule render_texts:
         laws="build/laws_parsed",
         code=code("text_renderer"),
     output: directory(f"{DATA}/{JUR}/laws")
+    params:
+        jurisdiction=config["jurisdiction"],
+        # a function, because Snakemake would read the "{slug}" in a plain string as a wildcard
+        url_pattern=lambda wildcards: config["sources"].get("law_page"),
     threads: 8
     run:
         import logging
@@ -29,8 +33,8 @@ rule render_texts:
         failed = render_law_files(
             json_files,
             Path(output[0]),
-            config["jurisdiction"],
-            url_pattern=config["sources"].get("law_page"),
+            params.jurisdiction,
+            url_pattern=params.url_pattern,
             workers=threads,
         )
         for name, error in failed:

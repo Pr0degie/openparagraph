@@ -15,6 +15,9 @@ rule layout:
         code=code("layout_builder", "graph_builder"),
     output:
         layout=f"{DATA}/_global/layout.json",
+    params:
+        cfg=config["layout"],   # the whole section: any changed value re-runs the rule
+        jurisdiction=config["jurisdiction"],
     run:
         import json
         import logging
@@ -31,7 +34,7 @@ rule layout:
 
         _log.info("Running FA2 on %d nodes, %d edges", len(nodes), len(edges))
 
-        cfg = config["layout"]
+        cfg = params.cfg
         positions = run_layout(
             nodes=nodes,
             edges=edges,
@@ -81,9 +84,8 @@ rule layout:
                     f"embeddings rows ({emb.shape[0]}) != slugs ({len(sorted_slugs)})"
                 )
             z = pca_z(emb, cfg.get("z_component", 0)) * cfg.get("z_scale", 6000.0)
-            jur = config["jurisdiction"]
             slug_to_nid = {
-                s: node_id(m.get("jurabk"), s, jur) for s, m in classified.items()
+                s: node_id(m.get("jurabk"), s, params.jurisdiction) for s, m in classified.items()
             }
             z_by_nid = {slug_to_nid[s]: float(z[i]) for i, s in enumerate(sorted_slugs)}
             for nid, p in positions.items():

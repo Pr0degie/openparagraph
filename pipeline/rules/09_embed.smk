@@ -11,6 +11,9 @@ rule embed:
         code=code("embedder"),
     output:
         embeddings="build/embeddings.npy",
+    params:
+        model=config["embeddings"]["model"],
+        device=config["embeddings"].get("device", "auto"),
     run:
         import json
         import logging
@@ -26,11 +29,11 @@ rule embed:
         classified = json.loads(Path(input.classified).read_text(encoding="utf-8"))
         slugs, texts = texts_for_embedding(classified)
 
-        _log.info("Embedding %d laws with model %s", len(texts), config["embeddings"]["model"])
+        _log.info("Embedding %d laws with model %s", len(texts), params.model)
 
-        device = pick_device(config["embeddings"].get("device", "auto"))
+        device = pick_device(params.device)
         _log.info("Computing on %s", device)
-        emb = embed(texts, model_name=config["embeddings"]["model"], device=device)
+        emb = embed(texts, model_name=params.model, device=device)
 
         np.save(output.embeddings, emb)
         _log.info("Saved embeddings shape %s to %s", emb.shape, output.embeddings)

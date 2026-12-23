@@ -14,6 +14,8 @@ rule build_graph:
     output:
         nodes="build/graph_nodes.json",
         edges=f"{DATA}/_global/edges.json",
+    params:
+        jurisdiction=config["jurisdiction"],
     run:
         import json
         import logging
@@ -35,8 +37,7 @@ rule build_graph:
             len(classified), len(edges_hard), len(edges_soft),
         )
 
-        jurisdiction = config["jurisdiction"]
-        nodes, edges = build_graph(classified, edges_raw, jurisdiction)
+        nodes, edges = build_graph(classified, edges_raw, params.jurisdiction)
 
         _log.info(
             "Built %d nodes; degree range %d–%d",
