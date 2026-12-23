@@ -1,7 +1,8 @@
 """ForceAtlas2 layout for the law reference graph.
 
-Builds an undirected weighted networkx graph from the node list and edge list,
-then runs fa2_modified with the settings from ARCHITECTURE.md §7.
+Builds an undirected networkx graph from the node list and edge list, then runs
+fa2_modified with the settings from ARCHITECTURE.md §7. FA2 treats every edge
+alike; only the relaxations below tell references from soft edges.
 """
 
 import os
@@ -91,6 +92,8 @@ def run_layout(
         verbose=False,
     )
 
+    # No weight_attr on purpose: FA2 ignores the edge weights, and every setting
+    # was tuned on that map (ARCHITECTURE.md §7).
     positions = fa2.forceatlas2_networkx_layout(G, pos=pos, iterations=iterations)
 
     return {

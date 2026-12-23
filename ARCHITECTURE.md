@@ -216,7 +216,7 @@ The nine FNA main groups define nine base hues. Everything else derives from the
    a derived colour is never passed on. `meta_cluster` stays `unclassified`.
 
 In the layout, a law without a code is also pulled toward its 5 most similar
-laws of any kind (**soft edges**, weight ≈ 0.1), so it settles in its semantic
+laws of any kind (**soft edges**, §7), so it settles in its semantic
 neighbourhood. Those edges no longer colour anything.
 
 This marries two signals: the **structural** graph (explicit references, hard
@@ -229,14 +229,20 @@ edges) and the **semantic** graph (text similarity, laws without a code only).
 - Build the graph on the **union of all laws ever** (including repealed ones), so
   rewinding the time slider doesn't leave historical nodes position-less. (GII
   holds only laws in force, so today that is simply every law in the corpus.)
-- Hard edges: explicit references, weight 1.0.
-- Soft edges: orphan→neighbor embedding links, weight ≈ 0.1 (enough to pull, not
-  enough to dominate).
+- Hard edges: explicit references, `weight` 1.0 in `edges.json`.
+- Soft edges: orphan→neighbor embedding links, `weight` 0.1.
+- **FA2 does not read those weights.** Every edge counts 1 there, so a soft edge
+  pulls as hard as a reference and adds as much to a law's mass. What tells the
+  two apart is the relaxations that follow (`relax_3d`, `relax_flat`), and they
+  go by the edge's `type`, not its weight: a reference has the higher strength
+  (`hard_strength` 0.9, divided by the smaller degree of its two laws) and the
+  shorter rest length, a soft edge a fixed `soft_strength` of 0.05 and a longer
+  one. Kept on purpose (Tobi, 2026-12-23): all settings were tuned on this map,
+  and passing the weights would change it.
 - `fa2_modified` settings for the organic look:
   - `outboundAttractionDistribution=True` (dissuade hubs — keeps mega-laws like BGB from collapsing everything inward)
   - `barnesHutOptimize=True`, `barnesHutTheta≈1.2`
   - `scalingRatio≈8.0`, `gravity≈0.3`, `adjustSizes=True`, `strongGravityMode=False` (retuned up from 2.0/1.0 to stop the core clumping; lets outliers fan out as "spores")
-  - `edgeWeightInfluence=1.0`
   - fixed `seed` for reproducible layouts across pipeline runs
 - Node size = f(in_degree). Laws that many others cite become visually large centers.
 - **3D relaxation** (`layout.relax_3d`): FA2 x/y + PCA z is a disc with a core too

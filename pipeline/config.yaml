@@ -15,7 +15,7 @@ embeddings:
 
 orphan_neighbors:
   k: 5
-  soft_edge_weight: 0.1
+  soft_edge_weight: 0.1    # only recorded in edges.json. The layout goes by the edge type: soft_strength below
 
 # Colour of the laws without an FNA code (ADR 016): a blend of the domains
 # their citations and their text point to, half each.
