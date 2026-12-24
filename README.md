@@ -64,8 +64,8 @@ cd pipeline
 uv sync
 uv run snakemake --cores all bundle   # builds /data from scratch
 
-# Frontend (via pnpm)
-cd web
+# Frontend (Node 22.12 or newer, via pnpm)
+cd ../web
 pnpm install
 pnpm dev                         # http://localhost:5173
 ```

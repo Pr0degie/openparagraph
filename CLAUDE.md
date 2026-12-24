@@ -109,7 +109,9 @@ ARCHITECTURE.md in the same change.**
   (helper in the Snakefile; include what those modules import from `src`).
   Snakemake does not see changes to imported modules otherwise, and a fix in
   `src/` would leave all outputs "up to date". Keep the list in step with the
-  imports when you touch a rule.
+  imports when you touch a rule. The same goes for config values: read them
+  under `params:`, not in `run:`, or a changed value re-runs nothing.
+  `tests/test_rule_code_inputs.py` checks both.
 
 ## Frontend conventions (`/web`)
 
@@ -154,8 +156,8 @@ ARCHITECTURE.md in the same change.**
   edge must be added to `src/validator.py`. After a failed run the files under
   `/data` are already written — do not commit them.
 - Frontend: keep it light — `pnpm build` (type-check; copies `/data` into
-  `dist`), `pnpm lint`, and `pnpm test`: a few unit tests for data loading and
-  one smoke test (`web/tests/smoke.test.ts`) that opens the page
+  `dist`), `pnpm lint`, and `pnpm test`: a few unit tests (data loading, the
+  copy of `/data`) and one smoke test (`web/tests/smoke.test.ts`) that opens the page
   in a real, already installed browser (Chrome or Edge), uses every control
   once and fails on any console error. Shader mistakes only show up there —
   type-check and build cannot see GLSL. Run it after touching `shaders.ts` or

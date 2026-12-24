@@ -70,8 +70,9 @@ kopieren", dann als Standard in `web/src/tuning.ts` eintragen).
   deutet sie um. Eigene Namen oder Regler je Look, falls die neuen bleiben.
 - Die Farbe eines Gesetzes ohne Code ist eine Schätzung (~4 von 5 richtig);
   die Karte nennt dort weiter kein Rechtsgebiet.
-- FNA-Abdeckung 56,1 % (ADR 002): 2.703 Gesetze ohne Code. Seitenzahl und
-  Kopfzeile im Titel sind behoben, der unscharfe Abgleich fehlt weiter.
+- FNA-Abdeckung 56,1 % mit FNA 2025 (ADR 002): 2.703 Gesetze ohne Code; im
+  committeten `/data` noch 53,6 % und 2.852. Seitenzahl und Kopfzeile im
+  Titel sind behoben, der unscharfe Abgleich fehlt weiter.
 - Textfenster zeigt keine Abbildungen und PDF-Anlagen (stecken im `xml.zip`,
   Stufe 02 entpackt nur das XML); die GII-`<fussnoten>` liest der Parser nicht.
 - Mehrdeutige Namen: rund 125 Verweise fehlen weiter (ADR 011); Verweise auf

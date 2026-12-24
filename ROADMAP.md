@@ -55,8 +55,8 @@ other" part of the original idea.**
 - 🎨 Performance tiers for the physics: drift already has them (motion "auto"
   measures the frame rate after the fly-in and rests on slow devices); local
   physics must respect the same verdict.
-- 🎨 Organic spore look as an alternative to the light, built as variants and
-  judged side by side.
+- 🎨 Organic spore look as an alternative to the light: Myzel, Mikroskop and
+  Gewebe are built (ADR 017). Open: Tobi judges them in the real page.
 
 **Done when:** Tobi has picked a look, dragging a spore feels right, and a
 mid-range phone keeps a steady frame rate.
@@ -71,9 +71,10 @@ instructions.**
 - 🚀 Merge `feat/spore-cloud` → `main` (only on Tobi's word); set up the host
   (Vercel). `pnpm build` puts `/data` into `dist`, so the host must build from a
   checkout that holds it and take ~6,000 files, ~200 MB.
-- 🚀 Weekly data refresh (`.github/workflows/data-refresh.yml`): verify it still
-  runs end to end on Linux after the Windows-era changes (GPU optional, law
-  texts, runtime under the 6 h cap).
+- 🚀 Weekly data refresh (`.github/workflows/data-refresh.yml`): switched off by
+  GitHub since 2026-09-14 after failed runs. Get it running again (steps in
+  `docs/audit-2026-12-23-branch.md`, B-01), end to end on Linux after the
+  Windows-era changes (GPU optional, law texts, runtime under the 6 h cap).
 - 🚀 Checks on pull requests: lint, type-check, tests on a small sample corpus.
 - 🎨 Loading / error states, about page, first-visit hint; sensible default
   slider values in `web/src/tuning.ts`.

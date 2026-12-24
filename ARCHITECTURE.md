@@ -61,8 +61,9 @@ Acquisition **resolved by Spike B** (see ADR 002):
 - **BMJ annual PDF (`recht.bund.de/.../FNA_<year>.pdf`) — PRIMARY.** A single
   authoritative download, no rate-limit risk; ideal for a reproducible pipeline.
   Parsing is painful (two-column layout, hyphenation, glyph artifacts, 1–4 digit
-  code prefixes) — a spike-level parser reaches ~54 % exact coverage of the 6 123
-  laws; fuzzy joining + better segmentation can push toward ~75–80 %.
+  code prefixes) — the spike's parser reached ~54 % exact coverage of the 6 123
+  laws, today's reaches 56 % of 6 153 with FNA 2025; fuzzy joining + better
+  segmentation can push toward ~75–80 %.
 - **buzer.de FNA HTML — possible enrichment, not built** (the prototype was
   removed on 2026-12-11). Cleaner structure
   (exact code per law) BUT an aggressive behavioural anti-bot ("use gateway to
@@ -213,7 +214,8 @@ The nine FNA main groups define nine base hues. Everything else derives from the
 1. **FNA-unambiguous** → pure main-group hue.
 2. **FNA-bridging** (a law whose references span multiple main groups) →
    weighted HSL blend, proportional to reference counts per group.
-3. **No FNA code** (2,703 laws with FNA 2025, mostly regulations and notices) → blend of the
+3. **No FNA code** (2,703 laws with FNA 2025; the committed `/data` still dates
+   from FNA 2023 and has 2,852; mostly regulations and notices) → blend of the
    main-group hues its evidence points to, by share (ADR 016). Half of the
    evidence is its **citations** (the coded laws it names; much-cited laws like
    the GG count less), half its **text** (its K=5 most similar *coded* laws).
@@ -386,7 +388,7 @@ Planned for Stufe 7 (`ROADMAP.md`); so far only the refresh workflow exists.
 |---|---|---|
 | Reference recall < target | now | Dictionary matcher (ADR 011). Known gaps: a name shared by several laws is dropped unless one of two rules picks the target (~125 references still lost); references to single §§ are law-level only |
 | A half-failed download goes unnoticed | now | Stage 17 stops the build (ADR 019). Its counts have a margin of about 10 %, so a loss of fewer than ~650 laws still passes |
-| FNA only as PDF | Stufe 0 | **Resolved (ADR 002):** BMJ PDF parse (~54% coverage, improvable); buzer enrichment possible but not built (anti-bot risk); orphans → embedding rule |
+| FNA only as PDF | Stufe 0 | **Resolved (ADR 002):** BMJ PDF parse (~56% coverage with FNA 2025, improvable); buzer enrichment possible but not built (anti-bot risk); orphans → embedding rule |
 | No pre-2021 version diffs | Later (time axis) | Document honestly; macro time slider still works via `ausfertigung-datum` |
 | GH Actions 6h job limit | Landesrecht | Incremental pipeline (process only changed laws) |
 | Initial payload size | Landesrecht / EU | Chunked storage + lazy-load full text on click; page bundle ~560 kB, the organic looks fetched on first use (ADR 017) |
